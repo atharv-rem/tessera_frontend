@@ -1,0 +1,55 @@
+{
+  "task_id": "task_005_shell_completion_context_or_c",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "gates": {
+    "Precheck_patch": {
+      "passed": true,
+      "added_executable_lines": 45,
+      "src_prefix": "src/"
+    },
+    "Precheck_shape": {
+      "passed": false,
+      "actual_files_changed": [
+        "src/click/shell_completion.py"
+      ],
+      "actual_module": "src/click/shell_completion.py",
+      "actual_partner": null,
+      "actual_axis": "context_or_command_chaining",
+      "modified_symbols": [
+        "CompletionItem",
+        "ShellComplete",
+        "_resolve_context"
+      ],
+      "added_kwargs": [
+        "used_commands"
+      ],
+      "task_shape": "single_kwarg_validation",
+      "changes_multi_feature_or_module": false,
+      "scoped_context_pattern": false,
+      "violations": [
+        "task matches disallowed 'single_kwarg_validation' shape",
+        "task must change behaviour across >=2 existing features or src/ modules"
+      ]
+    }
+  },
+  "repairs": 2,
+  "accepted": false,
+  "reject_reason": "Task shape constraint failed: task matches disallowed 'single_kwarg_validation' shape; task must change behaviour across >=2 existing features or src/ modules",
+  "first_failing_gate": "Precheck_shape",
+  "difficulty_label": "",
+  "actual_module": "src/click/shell_completion.py",
+  "actual_axis": "context_or_command_chaining",
+  "actual_partner": null,
+  "actual_files_changed": [
+    "src/click/shell_completion.py"
+  ],
+  "task_shape": "single_kwarg_validation",
+  "changes_multi_feature_or_module": false,
+  "scoped_context_pattern": false,
+  "run": {
+    "run_id": "2026-12-01__10-07-37",
+    "task_tokens": 56255,
+    "task_estimated_cost_usd": 0.126863,
+    "wall_time_s": 188.78
+  }
+}

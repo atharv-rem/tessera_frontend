@@ -1,0 +1,40 @@
+{
+  "task_id": "task_005_shell_completion_context_or_c",
+  "title": "Prioritize unused commands in chain completion",
+  "module": "src/click/shell_completion.py",
+  "behaviour_axis": "context_or_command_chaining",
+  "reason": "Task shape constraint failed: task matches disallowed 'single_kwarg_validation' shape; task must change behaviour across >=2 existing features or src/ modules",
+  "first_failing_gate": "Precheck_shape",
+  "repairs": 2,
+  "gates": {
+    "Precheck_patch": {
+      "passed": true,
+      "added_executable_lines": 45,
+      "src_prefix": "src/"
+    },
+    "Precheck_shape": {
+      "passed": false,
+      "actual_files_changed": [
+        "src/click/shell_completion.py"
+      ],
+      "actual_module": "src/click/shell_completion.py",
+      "actual_partner": null,
+      "actual_axis": "context_or_command_chaining",
+      "modified_symbols": [
+        "CompletionItem",
+        "ShellComplete",
+        "_resolve_context"
+      ],
+      "added_kwargs": [
+        "used_commands"
+      ],
+      "task_shape": "single_kwarg_validation",
+      "changes_multi_feature_or_module": false,
+      "scoped_context_pattern": false,
+      "violations": [
+        "task matches disallowed 'single_kwarg_validation' shape",
+        "task must change behaviour across >=2 existing features or src/ modules"
+      ]
+    }
+  }
+}

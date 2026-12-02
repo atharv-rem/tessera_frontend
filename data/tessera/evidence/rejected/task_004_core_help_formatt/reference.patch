@@ -1,0 +1,41 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..412c327 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1275,6 +1275,16 @@ class Command:
+         self.format_options(ctx, formatter)
+         self.format_epilog(ctx, formatter)
+ 
++        if ctx.parent is None:
++            from .shell_completion import _available_help_shells
++
++            shells = _available_help_shells()
++
++            if shells:
++                with formatter.section("Available shell completions"):
++                    for shell in shells:
++                        formatter.write_text(shell)
++
+     def format_help_text(self, ctx: Context, formatter: HelpFormatter) -> None:
+         """Writes the help text to the formatter if it exists."""
+         if self.help is not None:
+diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py
+index 9cf2314..6f3d2f4 100644
+--- a/src/click/shell_completion.py
++++ b/src/click/shell_completion.py
+@@ -584,6 +584,15 @@ def get_completion_class(shell: t.Literal["fish"]) -> type[FishComplete]: ...
+ @t.overload
+ def get_completion_class(shell: t.Literal["zsh"]) -> type[ZshComplete]: ...
+ @t.overload
++def _available_help_shells() -> list[str]:
++    """Return the registered shells displayed in command help."""
++    return [
++        shell
++        for shell in ("bash", "zsh", "fish")
++        if get_completion_class(shell) is not None
++    ]
++
++
+ def get_completion_class(shell: str) -> type[ShellComplete] | None: ...
+ def get_completion_class(shell: str) -> type[ShellComplete] | None:
+     """Look up a registered :class:`ShellComplete` subclass by the name

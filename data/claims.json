@@ -1,0 +1,21 @@
+{
+  "$comment": "Headline numbers as the Tessera README states them (Results and At a glance tables). The dashboard recomputes each one from data/tessera/ and flags any mismatch. Edit a value here only when the README changes.",
+  "claims": [
+    { "id": "candidates", "claim": "Candidates tried", "stated": 9, "source": "README: Results, \"9 tried\"" },
+    { "id": "accepted", "claim": "Tasks accepted", "stated": 5, "source": "README: Results, \"5 / 5\"" },
+    { "id": "rejected", "claim": "Tasks rejected", "stated": 4, "source": "README: Results, \"4 rejected\"" },
+    { "id": "mutants", "claim": "Mutants caught", "stated": "35 / 36", "source": "README: Results, Mutation testing" },
+    { "id": "mutation_rate", "claim": "Mutation catch rate", "stated": "97.2%", "source": "README: Results, Mutation testing" },
+    { "id": "nop", "claim": "Harbor nop = 0.0", "stated": "5 / 5", "source": "README: Results, Harbor nop / oracle" },
+    { "id": "oracle", "claim": "Harbor oracle = 1.0", "stated": "5 / 5", "source": "README: Results, Harbor nop / oracle" },
+    { "id": "regressions", "claim": "Existing Click tests pass", "stated": "2434 / 2434", "source": "README: Results, Existing Click tests" },
+    { "id": "novel", "claim": "Not already in Click", "stated": "5 / 5", "source": "README: Results, Not already in Click" },
+    { "id": "distinct", "claim": "Tasks are distinct (0 overlaps)", "stated": true, "source": "README: Results, Tasks are different" },
+    { "id": "g7", "claim": "Blind solver solved on first try", "stated": "5 / 5", "source": "README: Results, Blind AI solver" },
+    { "id": "pipeline_tests", "claim": "Pipeline tests passed", "stated": 181, "source": "README: Results, Our own test suite" },
+    { "id": "manual_edits", "claim": "Manual edits to Batch 3 samples", "stated": 0, "source": "README: At a glance, \"zero manual edits\"" },
+    { "id": "cost", "claim": "Estimated cost (USD)", "stated": 0.9832, "source": "README: Results, Cost and time" },
+    { "id": "tokens", "claim": "Tokens", "stated": 446215, "source": "README: Results, Cost and time" },
+    { "id": "wall_time", "claim": "Wall time (s)", "stated": 2673, "source": "README: Results, Cost and time" }
+  ]
+}

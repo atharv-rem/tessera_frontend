@@ -1,0 +1,79 @@
+import {
+  CircleCheckIcon,
+  CircleXIcon,
+  CoinsIcon,
+  FilterIcon,
+  GaugeIcon,
+  GridIcon,
+  ListIcon,
+  ShieldCheckIcon,
+  TerminalIcon,
+  type LucideIcon,
+} from "lucide-react";
+
+export type NavKey =
+  | "overview"
+  | "candidates"
+  | "accepted"
+  | "rejected"
+  | "gates"
+  | "variety"
+  | "claims"
+  | "cost"
+  | "reproduce";
+
+export type NavItem = {
+  key: NavKey;
+  label: string;
+  href: string;
+  icon: LucideIcon;
+};
+
+export type NavGroup = { label: string; items: NavItem[] };
+
+export const NAV: NavGroup[] = [
+  {
+    label: "Overview",
+    items: [{ key: "overview", label: "Overview", href: "/dashboard", icon: GaugeIcon }],
+  },
+  {
+    label: "Results",
+    items: [
+      { key: "candidates", label: "Candidates", href: "/dashboard/candidates", icon: ListIcon },
+      { key: "accepted", label: "Accepted", href: "/dashboard/accepted", icon: CircleCheckIcon },
+      { key: "rejected", label: "Rejected", href: "/dashboard/rejected", icon: CircleXIcon },
+    ],
+  },
+  {
+    label: "How it works",
+    items: [
+      { key: "gates", label: "Gates", href: "/dashboard/gates", icon: FilterIcon },
+      { key: "variety", label: "Variety", href: "/dashboard/variety", icon: GridIcon },
+    ],
+  },
+  {
+    label: "Proof",
+    items: [
+      { key: "claims", label: "Claims audit", href: "/dashboard/claims", icon: ShieldCheckIcon },
+      { key: "cost", label: "Cost & models", href: "/dashboard/cost", icon: CoinsIcon },
+      { key: "reproduce", label: "Reproduce", href: "/dashboard/reproduce", icon: TerminalIcon },
+    ],
+  },
+];
+
+const ITEMS = NAV.flatMap((g) => g.items);
+
+/**
+ * The sidebar item a path belongs to. A task page (/dashboard/tasks/task_002)
+ * highlights Accepted or Rejected, whichever list the task is in.
+ */
+export function navItemFor(
+  pathname: string,
+  taskSections: Record<string, NavKey> = {}
+): NavItem | undefined {
+  const task = /^\/dashboard\/tasks\/([^/]+)/.exec(pathname)?.[1];
+  if (task) return ITEMS.find((i) => i.key === taskSections[decodeURIComponent(task)]);
+  return ITEMS.filter(
+    (i) => pathname === i.href || pathname.startsWith(i.href + "/")
+  ).sort((a, b) => b.href.length - a.href.length)[0];
+}

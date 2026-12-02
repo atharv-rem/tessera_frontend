@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import { CandidatesTable } from "../_components/candidates-table";
+import { PageHeader } from "../_components/page-parts";
+import { toRow } from "../_lib/rows";
+import { candidates } from "../_lib/tessera";
+import styles from "../dashboard.module.css";
+
+export const metadata: Metadata = { title: "Accepted — Tessera dashboard" };
+
+export default function Accepted() {
+  const accepted = candidates().filter((c) => c.status === "accepted");
+  return (
+    <main className={styles.page}>
+      <PageHeader
+        title="Accepted"
+        lede={`The ${accepted.length} tasks that passed every check. Each one ships as a Harbor package in samples/.`}
+      />
+      <CandidatesTable rows={accepted.map(toRow)} variant="accepted" />
+    </main>
+  );
+}

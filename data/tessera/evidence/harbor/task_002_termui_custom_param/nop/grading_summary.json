@@ -1,0 +1,32 @@
+{
+  "reward": 0.0,
+  "fail_to_pass_passed": 0,
+  "fail_to_pass_total": 22,
+  "pass_to_pass_total": 2434,
+  "regression_failures_count": 0,
+  "regression_failures_sample": [],
+  "feature_outcomes": {
+    "tests/feature/test_prompt_invalid_attempts.py::test_public_signature_and_overloads": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_unlimited_retries_by_default_and_explicit_none[False]": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_unlimited_retries_by_default_and_explicit_none[True]": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_custom_type_failures_are_displayed_and_counted": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_value_processor_usage_error_is_counted": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_builtin_type_aborts_after_final_error_without_another_read": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_success_before_boundary_and_counter_is_per_call": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_failures_accumulate_across_confirmation_mismatch": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_confirmation_mismatches_do_not_consume_limit": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_nonpositive_limit_rejected_before_input_or_output[0]": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_nonpositive_limit_rejected_before_input_or_output[-1]": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_nonpositive_limit_rejected_before_input_or_output[-100]": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_empty_input_and_valid_default": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_rejected_default_counts_as_failure": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_hidden_input_masks_final_error_and_uses_stderr": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_input_interrupts_still_raise_abort[KeyboardInterrupt-False]": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_input_interrupts_still_raise_abort[KeyboardInterrupt-True]": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_input_interrupts_still_raise_abort[EOFError-False]": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_input_interrupts_still_raise_abort[EOFError-True]": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_non_usage_error_from_processor_propagates": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_decorated_command_abort_and_success": "failed",
+    "tests/feature/test_prompt_invalid_attempts.py::test_documentation_describes_limit_and_counting": "failed"
+  }
+}

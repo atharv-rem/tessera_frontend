@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Cal_Sans, Figtree } from "next/font/google";
 import "./globals.css";
+import { cn } from "@/lib/utils";
 
 const figtree = Figtree({
   variable: "--font-figtree",
@@ -22,7 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${figtree.variable} ${calSans.variable} h-full antialiased`}
+      className={cn("h-full", "antialiased", figtree.variable, calSans.variable, "font-sans")}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
