@@ -1,0 +1,139 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-figtree);
+  --font-display: var(--font-cal-sans);
+}
+
+:root {
+  --line-colour: #ebebeb;
+  --border-colour: #d4d4d4;
+}
+
+body {
+  background: #ffffff;
+  font-family: var(--font-figtree), sans-serif;
+}
+
+/* Fills the space on both sides of the 1340px column on wider screens.
+   Diagonal Box pattern from Opensource UI (MIT):
+   https://opensourceui.in/components/diagonal-box-pattern */
+.diagonal-box-pattern {
+  background-color: #ffffff;
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--line-colour) 0,
+    var(--line-colour) 1px,
+    transparent 0,
+    transparent 50%
+  );
+  background-size: 12px 12px;
+}
+
+/* Side borders of the 1340px column, only where there is space beside it. */
+@media (min-width: 1341px) {
+  .page-column {
+    border-inline: 1px solid var(--border-colour);
+  }
+}
+
+.hero {
+  container-type: size;
+  /* Native width of the artwork, so it is never stretched past its own size
+     on screens up to 925px tall. */
+  max-width: 1340px;
+  margin-inline: auto;
+}
+
+/* The artwork is 1340x925. When it has to be cropped vertically, 70% of the
+   overflow comes off the sky and 30% off the foreground. */
+.hero-image {
+  object-position: 50% 70%;
+}
+
+.hero-header {
+  padding: clamp(20px, 2.85cqw, 46px) clamp(20px, 4cqw, 64px);
+  font-size: clamp(1.5rem, 1.14rem + 1.8cqw, 2.75rem);
+}
+
+.hero-title {
+  /* Rendered size of one artwork pixel under object-fit: cover. */
+  --px: max(100cqw / 1340, 100cqh / 925);
+  /* Where the top of the computer (y = 462 in the artwork) lands on screen. */
+  --computer-top: calc((100cqh - 925 * var(--px)) * 0.7 + 462 * var(--px));
+
+  top: calc(var(--computer-top) - 0.51em);
+  translate: 0 -100%;
+  font-size: clamp(2rem, min(7.5cqw, 10.9cqh), 6.25rem);
+  line-height: 0.93;
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 639px) {
+  .hero-title {
+    /* Sit clear of the computer, up in the open sky. */
+    top: calc(var(--computer-top) - 10cqh);
+    font-size: clamp(2rem, min(11cqw, 10.9cqh), 6.25rem);
+  }
+}
+
+/* Typing animation: each character appears after its own delay. */
+.type-char {
+  animation: type-char 1ms linear var(--delay) backwards;
+}
+
+@keyframes type-char {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .type-char {
+    animation: none;
+  }
+}
+
+/* Scrollbars are hidden everywhere; scrolling still works. */
+* {
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
+
+/* "How it works" pipeline canvas. */
+/* React Flow turns pointer events off on nodes that can't be selected or
+   dragged; the cards still need hover and click. */
+.pipeline-flow .react-flow__node-step,
+.pipeline-flow .react-flow__node-end {
+  pointer-events: all !important;
+  cursor: default;
+  user-select: text;
+}
+
+/* Typing that waits until the text is on screen (TypeOnView). */
+.typing-wait .type-char {
+  animation: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-wait .type-char {
+    opacity: 1;
+  }
+}
+
+/* Edge labels sit above the connector lines they label. */
+.pipeline-flow .react-flow__edgelabel-renderer {
+  z-index: 1001;
+}
+
+.pipeline-flow .react-flow__node-phase {
+  pointer-events: none;
+}
+
+.pipeline-flow .react-flow__edge-path {
+  stroke-linecap: round;
+}
