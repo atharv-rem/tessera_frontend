@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import { withDualmark } from "@dualmark/nextjs";
+import { SITE_URL } from "./lib/dualmark";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -20,4 +22,5 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Adds the Dualmark packages to transpilePackages and checks the config at boot.
+export default withDualmark(nextConfig, { siteUrl: SITE_URL });
