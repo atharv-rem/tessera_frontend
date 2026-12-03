@@ -1,0 +1,72 @@
+# .gitignore — Tessera project
+
+# Secrets — never commit
+.env
+.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Run artifacts (gitignored at repo root; samples/ and curated evidence/ are committed deliberately)
+/runs/
+/packages/
+/jobs/
+/scratch/
+/temp_harbor_init/
+.tessera_run_owners.json
+
+# Exclude bulky Harbor job logs and test caches inside tracked evidence/
+evidence/**/harbor/**/*.log
+evidence/**/harbor/**/test-stdout.txt
+evidence/**/harbor/**/trial.log
+evidence/**/harbor/**/job.log
+evidence/**/harbor/**/result.json
+evidence/**/harbor/**/config.json
+evidence/**/harbor/**/lock.json
+evidence/**/harbor/**/oracle.txt
+evidence/**/harbor/**/manifest.json
+evidence/**/harbor/**/agent/
+evidence/**/harbor/**/artifacts/
+# Except the deliberately kept, untouched Harbor output (see docs/VALIDATION.md)
+!evidence/harbor/*/*/raw/**/
+!evidence/harbor/*/*/raw/**
+evidence/**/.pytest_cache/
+evidence/**/__pycache__/
+
+# Target repos (supplied separately; never modify in place)
+target_repo/
+target_repo_*/
+_standin_*/
+
+# Git worktrees used by pipeline (tempdir, cleaned up after each task)
+*.worktree
+
+# Docker
+*.tar
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+
+# Local Claude outputs
+Claude outputs/

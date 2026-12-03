@@ -1,0 +1,24 @@
+# .env.example — variable names only. Never put real values here.
+# Copy to .env locally and fill in real values. .env is gitignored.
+
+# ── LLM Provider ────────────────────────────────────────────────────────────
+# Set LLM_PROVIDER to: openai | gemini | anthropic | mock (tests only)
+LLM_PROVIDER=openai
+LLM_MODEL=gpt-6.1-terra
+
+# OpenAI
+OPENAI_API_KEY=your-openai-api-key-here
+
+# Google Gemini (alternative)
+# LLM_PROVIDER=gemini
+# LLM_MODEL=gemini-3.5-flash
+# GEMINI_API_KEY=your-gemini-api-key-here
+
+# Anthropic Claude (alternative)
+# LLM_PROVIDER=anthropic
+# LLM_MODEL=claude-sonnet-4-20250514
+# ANTHROPIC_API_KEY=your-anthropic-key-here
+
+# ── G7 Solver (must be a different model than LLM_MODEL) ────────────────────
+LLM_SOLVER_PROVIDER=openai
+LLM_SOLVER_MODEL=gpt-6.1-sol

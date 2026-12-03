@@ -5,11 +5,11 @@ import { useEffect, useSyncExternalStore } from "react";
 import { THEME_KEY as KEY } from "./theme-script";
 
 /*
- * Dark mode for the dashboard only. It sets the three switches the reused
- * components already read: `.dark` on <html> (shadcn sidebar and dialogs,
- * Bklit chart tokens), data-theme="dark" on <html> (Arc's code block) and on
- * the .arc root (Arc's tokens). Leaving the dashboard clears them, so the
- * landing page stays light.
+ * Dark mode for the whole site (dashboard and homepage). It sets the three
+ * switches the reused components already read: `.dark` on <html> (shadcn
+ * sidebar and dialogs, Bklit chart tokens, the homepage palette in
+ * globals.css), data-theme="dark" on <html> (Arc's code block) and on each
+ * [data-arc-root] (Arc's tokens).
  */
 
 function apply(dark: boolean) {
@@ -41,9 +41,9 @@ export function ThemeToggle({ className, onDone }: { className?: string; onDone?
   const dark = useDarkMode();
 
   useEffect(() => {
-    // Client-side navigation into the dashboard doesn't run THEME_SCRIPT, so apply the preference here too.
+    // Client-side navigation doesn't run THEME_SCRIPT, so apply the preference here too
+    // (this also tags the .arc roots the new page rendered).
     apply(localStorage.getItem(KEY) === "dark");
-    return () => apply(false);
   }, []);
 
   const toggle = () => {

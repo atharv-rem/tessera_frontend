@@ -9,7 +9,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "sync:evidence": "node scripts/sync-evidence.mjs"
+    "sync:evidence": "node scripts/sync-evidence.mjs",
+    "sync:repo-window": "node scripts/sync-repo-window.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

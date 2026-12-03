@@ -57,7 +57,7 @@ function BranchFork() {
               const dash = dashed ? "6 5" : undefined;
               return (
                 <g key={id}>
-                  <path d={d} fill="none" stroke="#e5e5e5" strokeWidth={2} strokeDasharray={dash} />
+                  <path d={d} fill="none" style={{ stroke: "var(--color-neutral-200)" }} strokeWidth={2} strokeDasharray={dash} />
                   <mask id={`fork-${id}`} maskUnits="userSpaceOnUse" x={-20} y={-20} width={width + 40} height={FORK_H + 40}>
                     <path d={d} fill="none" stroke="#fff" strokeWidth={8} pathLength={1} strokeDasharray="1 1" style={drawn} />
                   </mask>
@@ -151,7 +151,7 @@ export default function PipelineTimeline({ results }: { results: RunResults }) {
   }, []);
 
   return (
-    <div ref={rootRef} className="flex flex-col gap-10 bg-[#fafafa] px-5 pt-16 pb-20">
+    <div ref={rootRef} className="flex flex-col gap-10 bg-(--band) px-5 pt-16 pb-20">
       <h2 className="font-sans text-[3.5rem] leading-none font-semibold tracking-[-0.04em] text-neutral-900">
         <TypeOnView text="Pipeline" />
       </h2>

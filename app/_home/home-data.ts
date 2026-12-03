@@ -39,6 +39,100 @@ export function proofNumbers(): Proof[] {
   ];
 }
 
+/** One square per unit counted: a task, or a planted bug. `ok` fills it in. */
+export type Tile = { ok: boolean; title: string; group?: string };
+
+export type Headline = {
+  key: string;
+  eyebrow: string;
+  value: number;
+  of: number;
+  /** Small note beside the eyebrow. Defaults to the percentage. */
+  tag?: string;
+  label: string;
+  href: string;
+  tiles: Tile[];
+};
+
+/** The homepage metrics board: four headline numbers, each drawn as tiles, and four supporting figures. */
+export function metricsBoard() {
+  const all = candidates();
+  const accepted = all.filter((c) => c.status === "accepted");
+  const harborOk = (c: (typeof all)[number]) => c.harbor?.nop === 0 && c.harbor?.oracle === 1;
+  const blind = (c: (typeof all)[number]) => c.g7?.reward === 1 && c.g7.attempts === 1;
+  const mutantTiles: Tile[] = accepted.flatMap((c) => {
+    const m = c.mutants ?? { killed: 0, total: 0 };
+    return Array.from({ length: m.total }, (_, i) => ({
+      ok: i < m.killed,
+      group: c.short,
+      title: `${c.short}: ${m.killed} of ${m.total} planted bugs caught`,
+    }));
+  });
+
+  const headline: Headline[] = [
+    {
+      key: "accepted",
+      eyebrow: "Accepted",
+      value: accepted.length,
+      of: all.length,
+      tag: `${all.length - accepted.length} rejected`,
+      label: `candidate tasks passed every check. The other ${all.length - accepted.length} were thrown away automatically.`,
+      href: "/dashboard/candidates",
+      tiles: all.map((c) => ({ ok: c.status === "accepted", title: `${c.short} · ${c.title} · ${c.status}` })),
+    },
+    {
+      key: "mutants",
+      eyebrow: "Mutation score",
+      value: mutantTiles.filter((t) => t.ok).length,
+      of: mutantTiles.length,
+      label: "planted bugs caught by the generated tests.",
+      href: "/dashboard/mutations",
+      tiles: mutantTiles,
+    },
+    {
+      key: "harbor",
+      eyebrow: "Harbor",
+      value: accepted.filter(harborOk).length,
+      of: accepted.length,
+      label: "score 0.0 with no answer and 1.0 with the reference answer.",
+      href: "/dashboard/reproduce",
+      tiles: accepted.map((c) => ({
+        ok: harborOk(c),
+        title: `${c.short}: nop ${c.harbor?.nop ?? "–"}, oracle ${c.harbor?.oracle ?? "–"}`,
+      })),
+    },
+    {
+      key: "blind",
+      eyebrow: "Solved blind",
+      value: accepted.filter(blind).length,
+      of: accepted.length,
+      label: "solved by a separate model on the first try, from the instruction alone.",
+      href: "/dashboard/accepted",
+      tiles: accepted.map((c) => ({
+        ok: blind(c),
+        title: `${c.short}: reward ${c.g7?.reward ?? "–"} in ${c.g7?.attempts ?? "–"} attempt(s)`,
+      })),
+    },
+  ];
+
+  const repair = selfRepair();
+  const claimList = claims();
+  const cost = ledger().total_cost_usd;
+  const wall = runMeta().wallTimeS;
+  const supporting = [
+    { value: `$${cost.toFixed(2)}`, label: "model cost for the whole run", href: "/dashboard/cost" },
+    { value: `${Math.floor(wall / 60)}m ${Math.round(wall % 60)}s`, label: "wall time, start to finish", href: "/dashboard/timeline" },
+    { value: `${repair.repaired} / ${repair.accepted}`, label: "accepted tasks repaired themselves", href: "/dashboard/log?filter=repairs" },
+    {
+      value: `${claimList.filter((c) => c.ok).length} / ${claimList.length}`,
+      label: "headline claims match the evidence",
+      href: "/dashboard/claims",
+    },
+  ];
+
+  return { headline, supporting };
+}
+
 export function selfRepair() {
   const accepted = logTaskSummary().filter((t) => t.accepted);
   return {

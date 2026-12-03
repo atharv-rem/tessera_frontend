@@ -84,7 +84,7 @@ function DrawEdgeView({
 
   return (
     <>
-      <path d={path} fill="none" stroke="#e5e5e5" strokeWidth={3.5} strokeDasharray={dash} />
+      <path d={path} fill="none" style={{ stroke: "var(--color-neutral-200)" }} strokeWidth={3.5} strokeDasharray={dash} />
       {/* The mask reveals the blue path from its start, so dashed lines keep their dashes. */}
       <mask id={maskId} maskUnits="userSpaceOnUse" x={-1e4} y={-1e4} width={4e4} height={4e4}>
         <path
@@ -418,7 +418,7 @@ export default function PipelineFlow({ results }: { results: RunResults }) {
     <section
       ref={sectionRef}
       aria-label="How Tessera builds and checks a task"
-      className="page-column relative mx-auto w-full max-w-[1340px] bg-[#fafafa]"
+      className="page-column relative mx-auto w-full max-w-[1340px] bg-(--band)"
       style={{ height: frame ? frame.h + distance : `calc(100svh + ${width}px)` }}
     >
       <div ref={frameRef} className="sticky top-0 h-svh overflow-clip">
@@ -453,8 +453,8 @@ export default function PipelineFlow({ results }: { results: RunResults }) {
               variant={BackgroundVariant.Dots}
               gap={18}
               size={1.3}
-              color="#d4d4d4"
-              bgColor="#fafafa"
+              color="var(--color-neutral-300)"
+              bgColor="var(--band)"
             />
           </ReactFlow>
         </div>

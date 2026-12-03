@@ -147,7 +147,7 @@ export function StepCard({
 
         {/* Rejected tasks: a darker grey than the other rows, so they stand out without colour. */}
         {stops.length > 0 && (
-          <div className="rounded-xl bg-[#e4e4e4] p-3 text-[13px] leading-snug text-neutral-900">
+          <div className="rounded-xl bg-[#e4e4e4] p-3 dark:bg-neutral-200 text-[13px] leading-snug text-neutral-900">
             <p className="flex items-center gap-1.5 font-medium">
               <Glyph size={14}>
                 <CircleX />

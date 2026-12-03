@@ -4,9 +4,9 @@ import type { CSSProperties, ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import { AnimatedCounter } from "@/components/arc/animated-counter/animated-counter";
 import { CopyButton } from "@/components/arc/copy-button/copy-button";
-import { maxRepairs as readMaxRepairs, runMeta } from "@/app/dashboard/_lib/tessera";
+import { maxRepairs as readMaxRepairs } from "@/app/dashboard/_lib/tessera";
 import type { LogLine } from "@/app/dashboard/_lib/run-log";
-import { claimsBand, closing, proofNumbers, rejectedCards, selfRepair, showcase } from "./home-data";
+import { claimsBand, closing, metricsBoard, rejectedCards, selfRepair, showcase, type Tile } from "./home-data";
 
 /** Arc components read their tokens from .arc; keep the site's typefaces inside them. */
 const arcFonts = {
@@ -34,70 +34,89 @@ const arrow = <span aria-hidden> →</span>;
 const button =
   "inline-flex h-11 items-center justify-center rounded-xl px-5 text-[15px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2";
 
-/* ------------------------------------------------------------ hero */
+/* ---------------------------------------------------------- proof */
 
-/** One plain sentence and the two main links. `onImage` styles it for the hero artwork. */
-export function HeroIntro({ onImage, className = "" }: { onImage?: boolean; className?: string }) {
-  const meta = runMeta();
-  const task = showcase().short;
+/** Squares, one per unit counted. Units that share a `group` (one task's planted bugs) sit together. */
+function Tiles({ tiles }: { tiles: Tile[] }) {
+  const groups: Tile[][] = [];
+  for (const t of tiles) {
+    const last = groups.at(-1);
+    if (last && t.group && last[0].group === t.group) last.push(t);
+    else groups.push([t]);
+  }
+  const grouped = tiles.some((t) => t.group);
   return (
-    <div
-      className={`flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between ${
-        onImage ? "rounded-2xl bg-black/35 p-4 text-white ring-1 ring-white/15 backdrop-blur-md sm:pl-6" : "text-neutral-900"
-      } ${className}`}
-    >
-      <p className={`max-w-[62ch] text-[15px] leading-snug sm:text-[16px] ${onImage ? "text-white/90" : "text-neutral-700"}`}>
-        Tessera writes new coding tasks for AI agents from a real open-source repo ({meta.repo} {meta.tag}), then
-        runs each one through a chain of automatic checks and keeps only the tasks that pass all of them.
-      </p>
-      <div className="flex shrink-0 gap-2.5">
-        <Link
-          href="/dashboard"
-          className={`${button} ${onImage ? "bg-white text-neutral-900 hover:bg-white/85 focus-visible:outline-white" : "bg-neutral-900 text-white hover:bg-neutral-700 focus-visible:outline-neutral-900"}`}
-        >
-          See the run
-        </Link>
-        <Link
-          href={`/dashboard/tasks/${task}`}
-          prefetch
-          className={`${button} ${onImage ? "border border-white/30 bg-white/15 text-white hover:bg-white/25 focus-visible:outline-white" : "border border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-100 focus-visible:outline-neutral-900"}`}
-        >
-          Read a task
-        </Link>
-      </div>
+    <div aria-hidden className={`flex flex-wrap ${grouped ? "gap-x-2 gap-y-1.5" : "gap-[3px]"}`}>
+      {groups.map((g, i) => (
+        <span key={i} className="flex flex-wrap gap-[3px]">
+          {g.map((t, j) => (
+            <span
+              key={j}
+              title={t.title}
+              className={`block ${grouped ? "size-[9px]" : "size-[13px]"} ${
+                t.ok ? "bg-neutral-900" : "bg-[repeating-linear-gradient(135deg,var(--color-neutral-300)_0_1px,transparent_1px_3px)] ring-1 ring-neutral-300 ring-inset"
+              }`}
+            />
+          ))}
+        </span>
+      ))}
     </div>
   );
 }
 
-/* ---------------------------------------------------------- proof */
-
 export function ProofNumbers() {
-  const meta = runMeta();
-  const proof = proofNumbers();
+  const { headline, supporting } = metricsBoard();
   return (
-    <section aria-labelledby="proof-title" className={`${column} border-b border-neutral-200 bg-white`}>
-      {/* On phones the intro sits here instead of on the artwork. */}
-      <HeroIntro className={`${pad} pt-8 sm:hidden`} />
-      <h2 id="proof-title" className={`${pad} pt-8 text-[13px] text-neutral-500 sm:pt-10`}>
-        One complete run, <span className="font-mono text-neutral-700">{meta.runId}</span>. Every number below
-        is read from its evidence files when this site is built.
-      </h2>
-      {/* A 1px gap over a grey background draws the lines between cells. */}
-      <ul className="arc mt-6 grid grid-cols-2 gap-px border-t border-neutral-200 bg-neutral-200 sm:grid-cols-3 xl:grid-cols-6" data-accent="neutral" style={arcFonts}>
-        {proof.map((p) => (
-          <li key={p.href + p.label} className="bg-white">
+    <section aria-label="Run results" className={`${column} relative z-10 border-b border-neutral-200 bg-white`}>
+      {/* A 1px gap over a grey background draws the hairlines between cells. */}
+      <ul
+        data-arc-root
+        // The theme script sets data-theme on it before hydration.
+        suppressHydrationWarning
+        className="arc grid grid-cols-1 gap-px bg-neutral-200 sm:grid-cols-2 lg:grid-cols-4"
+        data-accent="neutral"
+        style={arcFonts}
+      >
+        {headline.map((h) => {
+          const pct = h.of ? Math.round((h.value / h.of) * 1000) / 10 : 0;
+          return (
+            <li key={h.key} className="bg-white">
+              <Link
+                href={h.href}
+                aria-label={`${h.value} of ${h.of} ${h.label}`}
+                className="group flex h-full flex-col px-5 py-7 transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 sm:px-8 sm:py-9"
+              >
+                <span className="flex items-center justify-between font-mono text-[11.5px] font-medium tracking-[0.08em] text-neutral-500 uppercase">
+                  {h.eyebrow}
+                  <span className="tabular-nums tracking-normal text-neutral-400 transition-colors group-hover:text-neutral-900">
+                    {h.tag ?? `${pct}%`}
+                  </span>
+                </span>
+                <span className="mt-5 flex items-baseline gap-2 font-display leading-none text-neutral-900">
+                  <span className="text-[clamp(2.75rem,5vw,4.25rem)] [&_*]:[font-size:inherit]">
+                    <AnimatedCounter value={h.value} animateOnView />
+                  </span>
+                  <span className="text-[clamp(1.25rem,2vw,1.75rem)] text-neutral-400">/ {h.of}</span>
+                </span>
+                <span className="mt-3 max-w-[32ch] text-[14px] leading-snug text-neutral-600">{h.label}</span>
+                <span className="mt-auto pt-7">
+                  <Tiles tiles={h.tiles} />
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+
+      <ul className="grid grid-cols-2 gap-px border-t border-neutral-200 bg-neutral-200 lg:grid-cols-4">
+        {supporting.map((s) => (
+          <li key={s.href} className="bg-neutral-50">
             <Link
-              href={p.href}
-              className={`group flex h-full flex-col gap-2 px-5 py-7 transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 sm:px-8 xl:px-6`}
+              href={s.href}
+              className="group flex h-full flex-col gap-1 px-5 py-5 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 sm:flex-row sm:items-baseline sm:gap-3 sm:px-8"
             >
-              <span className="text-[clamp(1.6rem,3vw,2.1rem)] leading-none [&_*]:[font-size:inherit]">
-                <AnimatedCounter value={p.value} prefix={p.prefix} suffix={p.suffix} decimals={p.decimals} animateOnView />
-              </span>
-              <span className="text-[13.5px] leading-snug text-neutral-600">{p.label}</span>
-              <span className="mt-auto pt-1 text-[12.5px] font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-[3px] group-hover:decoration-neutral-900">
-                {p.hrefLabel}
-                {arrow}
-              </span>
+              <span className="font-mono text-[17px] font-medium tabular-nums text-neutral-900">{s.value}</span>
+              <span className="text-[13px] leading-snug text-neutral-500 group-hover:text-neutral-700">{s.label}</span>
             </Link>
           </li>
         ))}
@@ -126,7 +145,7 @@ function tone(l: LogLine) {
 
 function Terminal({ title, steps }: { title: string; steps: { line: LogLine; skipped: number }[] }) {
   return (
-    <figure className="overflow-hidden rounded-[18px] bg-[#111] ring-1 ring-black/10 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.45)]">
+    <figure className="keep-palette overflow-hidden rounded-[18px] bg-[#111] ring-1 ring-black/10 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.45)]">
       <figcaption className="flex items-center gap-2 border-b border-white/10 px-4 py-2.5 text-[12px] text-neutral-400">
         <span aria-hidden className="flex gap-1.5">
           <span className="size-2.5 rounded-full bg-white/15" />
@@ -200,7 +219,7 @@ export function SelfRepair() {
 export function ThrownAway() {
   const cards = rejectedCards();
   return (
-    <section aria-labelledby="rejected-title" className={`${column} ${pad} border-b border-neutral-200 bg-[#fafafa] py-20 sm:py-28`}>
+    <section aria-labelledby="rejected-title" className={`${column} ${pad} border-b border-neutral-200 bg-(--band) py-20 sm:py-28`}>
       <Eyebrow>Rejected automatically</Eyebrow>
       <Heading id="rejected-title">What we threw away</Heading>
       <p className="mt-5 max-w-[60ch] text-[17px] leading-snug text-neutral-700">
@@ -319,7 +338,7 @@ export function InsideOneTask() {
                 key={g.key}
                 className={`flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12.5px] ${g.status === "passed" ? "bg-neutral-100 text-neutral-800" : "border border-dashed border-neutral-300 text-neutral-500"}`}
               >
-                <span aria-hidden className={g.status === "passed" ? "text-emerald-600" : "text-neutral-400"}>
+                <span aria-hidden className={g.status === "passed" ? "text-emerald-600 dark:text-emerald-400" : "text-neutral-400"}>
                   {g.status === "passed" ? "✓" : g.status === "failed" ? "✗" : "–"}
                 </span>
                 {g.label}
@@ -339,7 +358,7 @@ export function ClaimsBand() {
   const { total, allOk, examples } = claimsBand();
   const show = (v: unknown) => (v == null ? "could not recompute" : typeof v === "boolean" ? (v ? "yes" : "no") : String(v));
   return (
-    <section aria-labelledby="claims-title" className={`${column} ${pad} border-b border-neutral-200 bg-[#fafafa] py-20 sm:py-28`}>
+    <section aria-labelledby="claims-title" className={`${column} ${pad} border-b border-neutral-200 bg-(--band) py-20 sm:py-28`}>
       <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
         <div>
           <Eyebrow>Claims audit</Eyebrow>
@@ -370,7 +389,7 @@ export function ClaimsBand() {
                   found <span className="font-medium text-neutral-900">{show(c.recomputed)}</span>
                 </span>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[12px] font-medium ${c.ok ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20" : "bg-red-50 text-red-700 ring-1 ring-red-600/20"}`}
+                  className={`rounded-full px-2 py-0.5 text-[12px] font-medium ${c.ok ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20 dark:bg-emerald-400/10 dark:text-emerald-300 dark:ring-emerald-400/25" : "bg-red-50 text-red-700 ring-1 ring-red-600/20 dark:bg-red-400/10 dark:text-red-300 dark:ring-red-400/25"}`}
                 >
                   {c.ok ? "Matches" : "Mismatch"}
                 </span>
@@ -415,7 +434,7 @@ export function Closing() {
             </div>
           </div>
           {command && (
-            <figure className="arc min-w-0 self-start overflow-hidden rounded-[18px] bg-[#111] ring-1 ring-black/10" data-accent="neutral" data-theme="dark" style={arcFonts}>
+            <figure className="keep-palette arc min-w-0 self-start overflow-hidden rounded-[18px] bg-[#111] ring-1 ring-black/10" data-accent="neutral" data-theme="dark" style={arcFonts}>
               <figcaption className="flex items-center justify-between gap-3 border-b border-white/10 py-2 pr-2 pl-4 text-[12px] text-neutral-400">
                 <span>
                   One-command check · from the{" "}

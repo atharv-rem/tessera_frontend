@@ -179,6 +179,56 @@ html.dark body {
   background-size: 12px 12px;
 }
 
+/* Background of the light-grey bands on the homepage (claims, rejected tasks, pipeline). */
+:root {
+  --band: #fafafa;
+}
+
+/*
+ * Homepage dark mode. The sections are written with Tailwind's neutral scale,
+ * white and black, which Tailwind 4 reads from these variables. Inside .home
+ * they are flipped, so bg-white turns near-black, text-neutral-900 near-white,
+ * and a black button turns white with dark text. The hero (white text on the
+ * photo) and the terminal panels (already dark) keep the normal scale through
+ * .keep-palette below.
+ */
+html.dark .home {
+  --color-white: oklch(14.5% 0 0);
+  --color-black: oklch(100% 0 0);
+  --color-neutral-50: oklch(19% 0 0);
+  --color-neutral-100: oklch(22.5% 0 0);
+  --color-neutral-200: oklch(27.5% 0 0);
+  --color-neutral-300: oklch(35% 0 0);
+  --color-neutral-400: oklch(52% 0 0);
+  --color-neutral-500: oklch(64% 0 0);
+  --color-neutral-600: oklch(73% 0 0);
+  --color-neutral-700: oklch(81% 0 0);
+  --color-neutral-800: oklch(89% 0 0);
+  --color-neutral-900: oklch(95% 0 0);
+  --color-neutral-950: oklch(98.5% 0 0);
+  --band: oklch(17.5% 0 0);
+  --line-colour: oklch(22% 0 0);
+  --border-colour: oklch(27.5% 0 0);
+}
+html.dark .home .keep-palette {
+  --color-white: #fff;
+  --color-black: #000;
+  --color-neutral-50: oklch(98.5% 0 0);
+  --color-neutral-100: oklch(97% 0 0);
+  --color-neutral-200: oklch(92.2% 0 0);
+  --color-neutral-300: oklch(87% 0 0);
+  --color-neutral-400: oklch(70.8% 0 0);
+  --color-neutral-500: oklch(55.6% 0 0);
+  --color-neutral-600: oklch(43.9% 0 0);
+  --color-neutral-700: oklch(37.1% 0 0);
+  --color-neutral-800: oklch(26.9% 0 0);
+  --color-neutral-900: oklch(20.5% 0 0);
+  --color-neutral-950: oklch(14.5% 0 0);
+}
+html.dark .home.diagonal-box-pattern {
+  background-color: oklch(12% 0 0);
+}
+
 /* Side borders of the 1340px column, only where there is space beside it. */
 @media (min-width: 1341px) {
   .page-column {
@@ -187,17 +237,46 @@ html.dark body {
 }
 
 .hero {
-  container-type: size;
-  /* Native width of the artwork, so it is never stretched past its own size
-     on screens up to 925px tall. */
+  container-type: inline-size;
   max-width: 1340px;
   margin-inline: auto;
 }
 
-/* The artwork is 1340x925. When it has to be cropped vertically, 70% of the
-   overflow comes off the sky and 30% off the foreground. */
-.hero-image {
-  object-position: 50% 70%;
+/* The sky photo (dithered clouds in dark mode), unaltered, one screen tall.
+   The hero is taller than that, so the picture stays in view while the page
+   scrolls through it, instead of being enlarged to cover the whole section. */
+.hero-clouds {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.hero-clouds > div {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  max-height: 100%;
+  background: var(--sky) bottom center / cover no-repeat;
+}
+
+html.dark .hero-clouds > div {
+  background-image: var(--sky-dark);
+}
+
+/* The foot of the hero, window and sky together, fades into the colour of
+   the theme (white, or black in dark mode) before the results cards. Clicks
+   and scrolling pass through to the window. */
+.hero-fade {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: clamp(170px, 28svh, 270px);
+  background: linear-gradient(transparent, rgb(255 255 255 / 0.45) 45%, #fff 85%);
+  pointer-events: none;
+}
+
+html.dark .hero-fade {
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.45) 45%, #000 85%);
 }
 
 .hero-header {
@@ -205,24 +284,164 @@ html.dark body {
   font-size: clamp(1.5rem, 1.14rem + 1.8cqw, 2.75rem);
 }
 
-.hero-title {
-  /* Rendered size of one artwork pixel under object-fit: cover. */
-  --px: max(100cqw / 1340, 100cqh / 925);
-  /* Where the top of the computer (y = 462 in the artwork) lands on screen. */
-  --computer-top: calc((100cqh - 925 * var(--px)) * 0.7 + 462 * var(--px));
+/* Subtle shadows lift the white text off the clouds: sky-tinted by day, black
+   at night. A filter shadows each block as a whole, so the title's
+   per-character spans don't shade their neighbours. */
+.hero {
+  --ink-shadow: 9 58 99;
+}
 
-  top: calc(var(--computer-top) - 0.51em);
-  translate: 0 -100%;
-  font-size: clamp(2rem, min(7.5cqw, 10.9cqh), 6.25rem);
+html.dark .hero {
+  --ink-shadow: 0 0 0;
+}
+
+.hero-title {
+  filter: drop-shadow(0 1px 2px rgb(var(--ink-shadow) / 0.45))
+    drop-shadow(0 4px 16px rgb(var(--ink-shadow) / 0.35));
+}
+
+/* The wordmark sits on white cloud, so its shadow is a little deeper than the title's. */
+.hero-wordmark {
+  filter: drop-shadow(0 1px 2px rgb(var(--ink-shadow) / 0.5))
+    drop-shadow(0 2px 12px rgb(var(--ink-shadow) / 0.45));
+}
+
+.nav-glass-ink,
+.nav-glass > svg {
+  filter: drop-shadow(0 1px 2px rgb(var(--ink-shadow) / 0.55));
+}
+
+/* The header buttons: a pane of frosted glass, lit along its top edge. */
+.nav-glass {
+  border-color: rgb(255 255 255 / 0.4);
+  background: linear-gradient(rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.14));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 8px 24px -10px rgb(var(--ink-shadow) / 0.55);
+}
+
+.nav-glass:hover {
+  border-color: rgb(255 255 255 / 0.6);
+  background: linear-gradient(rgb(255 255 255 / 0.38), rgb(255 255 255 / 0.22));
+}
+
+html.dark .nav-glass {
+  border-color: rgb(255 255 255 / 0.18);
+  background: linear-gradient(rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.06));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 8px 24px -10px rgb(0 0 0 / 0.7);
+}
+
+html.dark .nav-glass:hover {
+  border-color: rgb(255 255 255 / 0.32);
+  background: linear-gradient(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.1));
+}
+
+/* Colours of the repo window (app/_home/repo-window.tsx). color-scheme also
+   steers the file tree and the icons, which read it through light-dark(). */
+.repo-window {
+  /* Slightly see-through: only the frame is tinted, the panels sit on it. The
+     blur keeps the code readable over the sky. */
+  backdrop-filter: blur(10px);
+  /* The dark layout in negative: a white window and editor, with the sidebar
+     and the open tab as tinted panels. */
+  color-scheme: light;
+  --win-chrome: rgb(255 255 255 / 0.82);
+  --win-tree: rgb(15 23 42 / 0.025);
+  --win-code: transparent;
+  --win-tab: rgb(15 23 42 / 0.04);
+  --win-tab-shadow: inset 0 0 0 1px rgb(15 23 42 / 0.07);
+  --win-field: rgb(255 255 255 / 0.6);
+  --win-fg: #18181b;
+  --win-muted: #55555e;
+  --win-faint: #71717a;
+  --win-border: rgb(15 23 42 / 0.12);
+  --win-hover: rgb(15 23 42 / 0.03);
+  --win-selected: rgb(15 23 42 / 0.055);
+  --win-focus: rgb(15 23 42 / 0.25);
+  box-shadow: 0 2px 6px rgb(9 58 99 / 0.12), 0 24px 60px -20px rgb(9 58 99 / 0.4);
+}
+
+html.dark .repo-window {
+  color-scheme: dark;
+  --win-chrome: rgb(15 15 15 / 0.76);
+  --win-tree: rgb(255 255 255 / 0.035);
+  --win-code: transparent;
+  --win-tab: rgb(255 255 255 / 0.06);
+  --win-tab-shadow: none;
+  --win-field: rgb(255 255 255 / 0.07);
+  --win-fg: #e5e5e5;
+  --win-muted: #8a8a8a;
+  --win-faint: #5c5c5c;
+  --win-border: rgb(255 255 255 / 0.09);
+  --win-hover: rgb(255 255 255 / 0.05);
+  --win-selected: rgb(255 255 255 / 0.09);
+  --win-focus: rgb(255 255 255 / 0.3);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3), 0 0 60px rgb(0 0 0 / 0.35), 0 32px 80px -8px rgb(0 0 0 / 0.5);
+}
+
+/* The title, then the repo window, which runs on below the fold. */
+.hero-body {
+  gap: clamp(32px, 5svh, 56px);
+  padding: clamp(150px, 22svh, 230px) clamp(12px, 4cqw, 64px) 0;
+}
+
+.hero-title {
+  /* Above the repo window, so the window's shadow never dims the letters. */
+  position: relative;
+  z-index: 1;
+  font-size: clamp(2rem, min(7.5cqw, 11svh), 6.25rem);
   line-height: 0.93;
   letter-spacing: -0.01em;
 }
 
+/* By day the window stands in front of the hero's fade: washed towards white,
+   its code can't be read. At night it sinks into black with the sky. */
+.hero-window {
+  position: relative;
+  z-index: 2;
+}
+
+html.dark .hero-window {
+  z-index: auto;
+}
+
+/* The window's foot runs on past the hero and slides under the results
+   cards that follow (they sit above it, see ProofNumbers). */
+.hero-window {
+  --tuck: clamp(80px, 14svh, 140px);
+  width: min(1180px, 100%);
+  height: calc(clamp(560px, 78svh, 780px) + var(--tuck));
+  margin-bottom: calc(-1 * var(--tuck));
+}
+
+/* The pixel mascot peeks over the window's top edge, near its left corner: it
+   sits behind the window, which hides its lower part. */
+.hero-mascot {
+  /* Light blue with black eyes by day; deeper blue at night. The shadow lifts
+     it off the sky. */
+  --mascot-body: #7cc6fa;
+  --mascot-shade: #b5e0ff;
+  --mascot-eye: #0a0a0a;
+  filter: drop-shadow(0 2px 8px rgb(9 58 99 / 0.35));
+  --size: clamp(44px, 6.5cqw, 88px);
+  position: absolute;
+  bottom: calc(100% - var(--size) * 0.22);
+  left: clamp(18px, 2.6cqw, 36px);
+  width: var(--size);
+}
+
+html.dark .hero-mascot {
+  --mascot-body: #1d5ef7;
+  --mascot-shade: #4d82ff;
+  --mascot-eye: #ffffff;
+  filter: none;
+}
+
 @media (max-width: 639px) {
   .hero-title {
-    /* Sit clear of the computer, up in the open sky. */
-    top: calc(var(--computer-top) - 10cqh);
-    font-size: clamp(2rem, min(11cqw, 10.9cqh), 6.25rem);
+    font-size: clamp(2rem, min(11cqw, 11svh), 6.25rem);
   }
 }
 
@@ -356,8 +575,4 @@ html.dark body {
   html {
     @apply font-sans;
   }
-}
-/* Homepage hero: the intro bar sits on the sand, inset like the header. */
-.hero-intro {
-  margin: 0 clamp(20px, 4cqw, 64px) clamp(16px, 2.2cqw, 32px);
 }

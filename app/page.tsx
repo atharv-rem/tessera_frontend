@@ -1,20 +1,26 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import type { CSSProperties } from "react";
+import { preloadFileTree } from "@pierre/trees/ssr";
 import { BrandLogo } from "runeicons-react/brands";
 import { LayoutGrid } from "runeicons-react/icons/LayoutGrid";
 import "@/components/arc/foundation.scoped.css";
 import { SITE_URL } from "@/lib/dualmark";
 import { pageMetadata, SITE_NAME, SITE_TITLE } from "@/lib/seo";
 import { closing, proofNumbers } from "./_home/home-data";
-import { ClaimsBand, Closing, HeroIntro, InsideOneTask, ProofNumbers, SelfRepair, ThrownAway } from "./_home/sections";
+import { ClaimsBand, Closing, InsideOneTask, ProofNumbers, SelfRepair, ThrownAway } from "./_home/sections";
+import { ThemeToggle } from "./dashboard/_components/theme";
+import { Mascot } from "./_home/mascot";
+import { RepoWindow } from "./_home/repo-window";
+import { repoTreeOptions } from "./_home/repo-tree-options";
 import HowItWorks from "./_pipeline/how-it-works";
 import ScrollQuote from "./scroll-quote";
 import TypedText from "./typed-text";
 
-/* Sized in em, so the buttons scale with the logo and wordmark. */
+/* Frosted glass over the sky. Sized in em, so the buttons scale with the logo and wordmark. */
 const navButton =
-  "flex h-[2.3em] items-center justify-center rounded-xl border border-white/30 bg-white/15 text-[#f6f6f6] backdrop-blur-md transition-colors hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+  "nav-glass flex h-[2.3em] items-center justify-center rounded-xl border text-white backdrop-blur-md transition duration-150 active:scale-[0.96] motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 /** Link previews: the description quotes the run's own numbers. */
 export function generateMetadata(): Metadata {
@@ -45,21 +51,15 @@ function structuredData() {
 
 export default function Home() {
   return (
-    <main className="diagonal-box-pattern w-full">
+    <main className="home diagonal-box-pattern w-full">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData() }} />
-      <section className="hero page-column relative h-svh w-full overflow-hidden text-white">
-        <Image
-          src="/hero.webp"
-          alt=""
-          fill
-          unoptimized
-          loading="eager"
-          fetchPriority="high"
-          className="hero-image object-cover select-none"
-        />
-
+      <section className="hero keep-palette page-column relative isolate w-full bg-[#3d9ed6] text-white dark:bg-[#1c1c1c]">
+        <div aria-hidden className="hero-clouds">
+          {/* One sky per theme; the CSS picks, so only the one shown is downloaded. */}
+          <div style={{ "--sky": "url(/hero-sky.webp)", "--sky-dark": "url(/hero-clouds.webp)" } as CSSProperties} />
+        </div>
         <header className="hero-header absolute inset-x-0 top-0 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <Link href="/" className="flex items-center gap-[0.28em] text-[#f6f6f6]">
+          <Link href="/" className="hero-wordmark flex items-center gap-[0.28em] text-[#f6f6f6]">
             <Image
               src="/logo.svg"
               alt=""
@@ -73,14 +73,11 @@ export default function Home() {
           </Link>
 
           <nav className="ml-auto flex items-center gap-[0.45em] text-[length:max(0.875rem,0.46em)] font-medium leading-none tracking-[-0.01em]">
-            <Link
-              href="/dashboard"
-              className={`${navButton} gap-[0.45em] px-[0.8em]`}
-            >
-              <span className="flex size-[1.15em] [&>svg]:size-full">
+            <Link href="/dashboard" className={`${navButton} gap-[0.45em] px-[0.85em] font-semibold`}>
+              <span className="nav-glass-ink flex size-[1.1em] [&>svg]:size-full">
                 <LayoutGrid />
               </span>
-              Dashboard
+              <span className="nav-glass-ink">Dashboard</span>
             </Link>
             <a
               href="https://github.com/AthulRm18/Tessera"
@@ -89,20 +86,27 @@ export default function Home() {
               aria-label="Tessera on GitHub (opens in a new tab)"
               className={`${navButton} w-[2.3em]`}
             >
-              {/* The logo ships near-black; invert it to show on the glass button. */}
-              <span className="flex size-[1.2em] invert [&>svg]:size-full">
-                <BrandLogo name="github" />
+              {/* The logo ships near-black; brightness-0 then invert makes it pure white. */}
+              <span className="nav-glass-ink flex">
+                <span className="flex size-[1.15em] brightness-0 invert [&>svg]:size-full">
+                  <BrandLogo name="github" />
+                </span>
               </span>
             </a>
+            <ThemeToggle className={`${navButton} w-[2.3em] cursor-pointer [&>svg]:size-[1.15em]`} />
           </nav>
         </header>
 
-        <h1 className="hero-title absolute inset-x-0 text-center font-display">
-          <TypedText lines={["Verified coding", "tasks for AI agents"]} />
-        </h1>
-
-        {/* On the sand below the computer. On phones it moves under the hero. */}
-        <HeroIntro onImage className="hero-intro absolute inset-x-0 bottom-0 hidden sm:flex" />
+        <div className="hero-body flex flex-col items-center">
+          <h1 className="hero-title text-center font-display">
+            <TypedText lines={["Verified coding", "tasks for AI agents"]} />
+          </h1>
+          <div className="hero-window">
+            <Mascot className="hero-mascot" />
+            <RepoWindow preloadedData={preloadFileTree(repoTreeOptions)} className="relative z-[1] size-full" />
+          </div>
+        </div>
+        <div aria-hidden className="hero-fade" />
       </section>
 
       <ProofNumbers />
