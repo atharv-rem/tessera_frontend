@@ -16,6 +16,9 @@
     { "id": "manual_edits", "claim": "Manual edits to Batch 3 samples", "stated": 0, "source": "README: At a glance, \"zero manual edits\"" },
     { "id": "cost", "claim": "Estimated cost (USD)", "stated": 0.9832, "source": "README: Results, Cost and time" },
     { "id": "tokens", "claim": "Tokens", "stated": 446215, "source": "README: Results, Cost and time" },
-    { "id": "wall_time", "claim": "Wall time (s)", "stated": 2673, "source": "README: Results, Cost and time" }
+    { "id": "wall_time", "claim": "Wall time (s)", "stated": 2673, "source": "README: Results, Cost and time" },
+    { "id": "harbor_both", "claim": "Accepted tasks with Harbor nop 0.0 and oracle 1.0", "stated": "5 / 5", "source": "Homepage: proof numbers, \"Harbor checks\"" },
+    { "id": "repaired", "claim": "Accepted tasks sent back for an automatic repair before acceptance", "stated": "4 / 5", "source": "Homepage: \"It fixes its own mistakes\"" },
+    { "id": "llm_calls", "claim": "Model calls in the run", "stated": 46, "source": "Run timeline: model calls" }
   ]
 }

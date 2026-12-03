@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# task package zips, built from data/tessera/samples by scripts/build-packages.mjs
+/public/packages/

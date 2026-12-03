@@ -11,7 +11,10 @@ export function useIsMobile() {
       setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
     }
     mql.addEventListener("change", onChange)
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
+    // A transition lets React finish hydrating Suspense boundaries that read
+    // this value (the dashboard sidebar) before it changes, so they match the
+    // server HTML instead of throwing a hydration error on phones.
+    React.startTransition(() => setIsMobile(window.innerWidth < MOBILE_BREAKPOINT))
     return () => mql.removeEventListener("change", onChange)
   }, [])
 

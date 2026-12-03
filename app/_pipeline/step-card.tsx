@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 import { ChevronDown } from "runeicons-react/icons/ChevronDown";
 import { CircleCheck } from "runeicons-react/icons/CircleCheck";
@@ -156,9 +157,13 @@ export function StepCard({
             <ul className="mt-1 flex flex-col gap-1">
               {stops.map((stop) => (
                 <li key={stop.task} className="text-neutral-600">
-                  <span className="font-mono text-[12px] font-medium text-neutral-900">
+                  <Link
+                    href={stop.href}
+                    className="rounded font-mono text-[12px] font-medium text-neutral-900 underline decoration-neutral-400 underline-offset-2 hover:decoration-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-black"
+                    aria-label={`${stop.task}: see why it was rejected`}
+                  >
                     {stop.task}
-                  </span>
+                  </Link>
                   {open && <span className="block text-[12.5px]">{stop.note}</span>}
                 </li>
               ))}
@@ -227,6 +232,7 @@ export function EndCard({
   className?: string;
 }) {
   const accepted = kind === "accepted";
+  const href = accepted ? "/dashboard/accepted" : "/dashboard/rejected";
   const pill = (
     <span
       className={`w-fit rounded-full px-2 py-0.5 text-[11.5px] font-medium whitespace-nowrap ${accepted ? "bg-neutral-900 text-white" : "border border-neutral-300 text-neutral-700"}`}
@@ -235,7 +241,7 @@ export function EndCard({
     </span>
   );
   return (
-    <article className={`${cardShell} ${className}`}>
+    <article className={`${cardShell} relative transition-shadow hover:shadow-[0_1px_2px_rgba(0,0,0,0.05),0_18px_40px_-16px_rgba(0,0,0,0.3)] ${className}`}>
       <div className="flex items-center gap-2.5">
         <span
           className={`flex size-7 shrink-0 items-center justify-center rounded-lg ${accepted ? "bg-neutral-900 text-white" : "border border-dashed border-neutral-900 text-neutral-900"}`}
@@ -243,7 +249,13 @@ export function EndCard({
           <Glyph>{accepted ? <CircleCheck /> : <CircleX />}</Glyph>
         </span>
         <h3 className="flex-1 text-[15px] font-semibold tracking-[-0.01em] text-neutral-900">
-          {title}
+          {/* The whole card is clickable through this link's ::after. */}
+          <Link
+            href={href}
+            className="rounded after:absolute after:inset-0 after:rounded-[18px] after:content-[''] hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-black"
+          >
+            {title}
+          </Link>
         </h3>
         {!stacked && pill}
       </div>

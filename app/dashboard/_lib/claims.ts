@@ -1,9 +1,11 @@
 import stated from "@/data/claims.json";
+import { logTaskSummary, repairsFor } from "./run-log";
 import {
   batch3ManualStep,
   candidates,
   distinctness,
   ledger,
+  once,
   summary,
   verifyRuns,
 } from "./tessera";
@@ -91,15 +93,40 @@ function recompute(): Record<string, { value: Value | null; from: string }> {
     cost: { value: Number(l.total_cost_usd.toFixed(4)), from: "ledger.json total_cost_usd" },
     tokens: { value: l.total_input_tokens + l.total_output_tokens, from: "ledger.json input + output tokens" },
     wall_time: { value: Math.round(s.wall_time_s), from: "run_summary.json wall_time_s" },
+    harbor_both: {
+      value: ratio(accepted.filter((c) => c.harbor?.nop === 0 && c.harbor?.oracle === 1).length, accepted.length),
+      from: "evidence/harbor/*/{nop,oracle}/reward.txt, both on the same task",
+    },
+    repaired: (() => {
+      // run.log's own summary, cross-checked against the repair lines in each
+      // task's section and the repairs field of each validation report.
+      const fromLog = logTaskSummary().filter((t) => t.accepted);
+      const consistent = fromLog.every(
+        (t) =>
+          repairsFor(t.task).length === t.repairs &&
+          accepted.find((c) => c.id === t.task)?.repairs === t.repairs
+      );
+      return {
+        value:
+          consistent && fromLog.length === accepted.length
+            ? ratio(fromLog.filter((t) => t.repairs > 0).length, fromLog.length)
+            : null,
+        from: "run.log \"Detailed Gate / Mutant Operators Summary\" repairs=N, matched to its repair lines and validation reports",
+      };
+    })(),
+    llm_calls: {
+      value: l.entries.length === l.total_calls && l.total_calls === s.total_calls ? l.entries.length : null,
+      from: "ledger.json entries, equal to total_calls in ledger.json and run_summary.json",
+    },
   };
 }
 
-export function claims(): Claim[] {
+export const claims = once((): Claim[] => {
   const found = recompute();
   return stated.claims.map((c) => {
     const r = found[c.id] ?? { value: null, from: "no check for this claim" };
     return { ...c, recomputed: r.value, from: r.from, ok: r.value !== null && r.value === c.stated };
   });
-}
+});
 
 export const allClaimsMatch = () => claims().every((c) => c.ok);

@@ -2,7 +2,7 @@
  * Reads the Tessera evidence copied into data/tessera/ by `npm run sync:evidence`.
  * Server only: every page reads it at build time, so nothing here is typed by hand.
  */
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(process.cwd(), "data", "tessera");
@@ -18,6 +18,21 @@ function json<T = unknown>(rel: string): T {
   const key = `j:${rel}`;
   if (!cache.has(key)) cache.set(key, JSON.parse(text(rel)));
   return cache.get(key) as T;
+}
+/**
+ * Runs `fn` once and reuses the result. The evidence is read at build time and
+ * never changes during a build, so every prerendered page can share one copy.
+ */
+export function once<T>(fn: () => T): () => T {
+  let done = false;
+  let value: T;
+  return () => {
+    if (!done) {
+      value = fn();
+      done = true;
+    }
+    return value;
+  };
 }
 const has = (rel: string) => existsSync(join(ROOT, rel));
 const files = (rel: string) => (has(rel) ? readdirSync(join(ROOT, rel)).sort() : []);
@@ -50,6 +65,9 @@ export type LedgerEntry = {
   cost_usd: number;
   cache_hit: boolean;
   duration_s: number;
+  /** Short hash of the prompt. The ledger has no field that names the task a call was for. */
+  prompt_hash?: string;
+  mock?: boolean;
 };
 type Ledger = {
   total_calls: number;
@@ -176,6 +194,7 @@ type ValidationReport = {
   actual_partner: string | null;
   actual_files_changed: string[];
   task_shape: string;
+  run?: { run_id: string; task_tokens: number; task_estimated_cost_usd: number; wall_time_s: number };
 };
 type TaskMetadata = {
   title: string;
@@ -219,6 +238,8 @@ export type Candidate = {
     regressions: number;
     attempts: number;
   } | null;
+  /** This task's share of the run, from validation_report.json `run`. */
+  run: { wallTimeS: number; tokens: number; costUsd: number } | null;
 };
 
 function report(task: string, accepted: boolean): ValidationReport {
@@ -276,21 +297,25 @@ function buildCandidate(task: string, accepted: boolean): Candidate {
           attempts: Array.isArray(g7ev?.attempts_log) ? g7ev.attempts_log.length : 0,
         }
       : null,
+    run: v.run
+      ? { wallTimeS: v.run.wall_time_s, tokens: v.run.task_tokens, costUsd: v.run.task_estimated_cost_usd }
+      : null,
   };
 }
 
-export function candidates(): Candidate[] {
+export const candidates = once((): Candidate[] => {
   const s = summary();
   return [
     ...s.accepted_tasks.map((t) => buildCandidate(t, true)),
     ...s.rejected_tasks.map((t) => buildCandidate(t, false)),
   ].sort((a, b) => a.id.localeCompare(b.id));
-}
+});
 
-export const findCandidate = (short: string) => candidates().find((c) => c.short === short);
+const candidatesByShort = once(() => new Map(candidates().map((c) => [c.short, c])));
+export const findCandidate = (short: string) => candidatesByShort().get(short);
 
 /** How many candidates got through each stage, counted from their gates. */
-export function funnel(): { key: string; label: string; value: number }[] {
+export const funnel = once((): { key: string; label: string; value: number }[] => {
   const all = candidates();
   const stages: { key: string; label: string; gates: GateKey[] }[] = [
     { key: "pre", label: "Passed prechecks", gates: ["Precheck_patch", "Precheck_shape", "Precheck_hygiene", "Precheck_interface", "Precheck_base_ratio"] },
@@ -308,13 +333,13 @@ export function funnel(): { key: string; label: string; value: number }[] {
     rows.push({ key: st.key, label: st.label, value: all.filter((c) => passed(c, reached)).length });
   }
   return rows;
-}
+});
 
 /* -------------------------------------------------------- task detail */
 
 export type TestFile = { name: string; contents: string };
 export type AcRow = { id: string; text: string; tests: string[] };
-export type MutationOutcome = { id: string; desc: string; killed: boolean };
+export type MutationOutcome = { id: string; desc: string; killed: boolean; rc?: number };
 
 export type TaskDetail = {
   candidate: Candidate;
@@ -378,7 +403,7 @@ export function taskDetail(short: string): TaskDetail | null {
     acceptance: meta ? acceptanceMap(meta.acceptance_criteria, tests) : [],
     f2pCount: accepted ? json<string[]>(`${sample}/tests/fail_to_pass.json`).length : null,
     p2pCount: accepted ? json<string[]>(`${sample}/tests/pass_to_pass.json`).length : null,
-    mutations: (g6?.evidence?.outcomes ?? []).map(({ id, desc, killed }) => ({ id, desc, killed })),
+    mutations: (g6?.evidence?.outcomes ?? []).map(({ id, desc, killed, rc }) => ({ id, desc, killed, rc })),
     harborRuns: accepted
       ? (["nop", "oracle"] as const).map((agent) => ({
           agent,
@@ -462,6 +487,15 @@ export function batch3ManualStep(): string | null {
   return row ?? null;
 }
 
+/** What the two honesty documents hold: dated rows in MANUAL_STEPS.md and the numbered known limitations. */
+export const honestyNotes = once(() => {
+  const known = text("docs/LIMITATIONS.md").split(/^## /m).find((s) => s.startsWith("Known limitations")) ?? "";
+  return {
+    manualEntries: text("MANUAL_STEPS.md").split("\n").filter((l) => /^\|\s*\d{4}-\d{2}-\d{2}\s*\|/.test(l)).length,
+    limitations: [...known.matchAll(/^\d+\.\s+\*\*(.+?)\*\*/gm)].map((m) => m[1].replace(/\.$/, "")),
+  };
+});
+
 /* ------------------------------------------------- clean container runs */
 
 export type VerifyRun = {
@@ -476,7 +510,7 @@ export type VerifyRun = {
   exitCode: number | null;
 };
 
-export function verifyRuns(): VerifyRun[] {
+export const verifyRuns = once((): VerifyRun[] => {
   const dir = "evidence/clean_container";
   return files(dir)
     .filter((f) => f.endsWith(".log"))
@@ -507,9 +541,78 @@ export function verifyRuns(): VerifyRun[] {
       };
     })
     .sort((a, b) => a.at.localeCompare(b.at));
-}
+});
 
 /* ------------------------------------------------------ evidence tree */
 
 export type EvidenceNode = { name: string; path: string; children?: EvidenceNode[] };
 export const evidenceTree = () => json<{ commit: string; tree: EvidenceNode[] }>("evidence-tree.json");
+
+/* ---------------------------------------------------------- mutations */
+
+export type Mutant = {
+  id: string;
+  /** Operator from the id: "M12_return_val_none" -> "return_val_none". */
+  operator: string;
+  file: string;
+  before: string;
+  after: string;
+  killed: boolean;
+  rc: number | null;
+  /** The raw desc, kept for anything that does not parse as "file: before -> after". */
+  desc: string;
+};
+
+/** "src/click/core.py: if x is None: -> if x is not None:" -> parts. */
+export function parseMutant(o: { id: string; desc: string; killed: boolean; rc?: number }): Mutant {
+  const m = /^([^:\s]+\.\w+): ([\s\S]*?) -> ([\s\S]*)$/.exec(o.desc);
+  return {
+    id: o.id,
+    operator: o.id.replace(/^M\d+_/, ""),
+    file: m?.[1] ?? "",
+    before: m?.[2] ?? o.desc,
+    after: m?.[3] ?? "",
+    killed: o.killed,
+    rc: typeof o.rc === "number" ? o.rc : null,
+    desc: o.desc,
+  };
+}
+
+export type MutationRow = { short: string; id: string; title: string; threshold: number | null; mutants: Mutant[] };
+
+/** One row per accepted task, from gates.G6.evidence in its validation_report.json. */
+export const mutationRows = once((): MutationRow[] => {
+  return candidates()
+    .filter((c) => c.status === "accepted")
+    .map((c) => {
+      const ev = (c.gates.find((g) => g.key === "G6")?.record as {
+        evidence?: { outcomes?: { id: string; desc: string; killed: boolean; rc?: number }[]; threshold?: number };
+      } | null)?.evidence;
+      return {
+        short: c.short,
+        id: c.id,
+        title: c.title,
+        threshold: ev?.threshold ?? null,
+        mutants: (ev?.outcomes ?? []).map(parseMutant),
+      };
+    });
+});
+
+/* ----------------------------------------------------- task packages */
+
+/** Every file of an accepted task's Harbor package (samples/<task>/), as relative paths. */
+export function packageFiles(task: string): string[] {
+  const walk = (rel: string): string[] =>
+    files(rel).flatMap((name) => {
+      const path = `${rel}/${name}`;
+      return statSync(join(ROOT, path)).isDirectory() ? walk(path) : [path];
+    });
+  const base = `samples/${task}`;
+  return walk(base).map((p) => p.slice(base.length + 1));
+}
+
+/** `max_repairs` from config.yaml: how many times a failing task is sent back for repair. */
+export function maxRepairs(): number | null {
+  const m = /^\s*max_repairs:\s*(\d+)\s*$/m.exec(text("config.yaml"));
+  return m ? Number(m[1]) : null;
+}

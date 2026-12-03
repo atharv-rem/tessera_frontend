@@ -26,9 +26,10 @@ const list = (rel) => readdirSync(join(repo, rel));
 
 rmSync(out, { recursive: true, force: true });
 
-// The run, and the files that describe it.
-for (const f of ["run_summary.json", "ledger.json", "coverage_grid.json"]) copy(`${RUN}/${f}`);
-for (const f of ["README.md", "MANUAL_STEPS.md", "config.yaml", "docs/MODELS.md", "docs/LIMITATIONS.md", "docs/TECHNICAL_EXPLANATION.md"]) copy(f);
+// The run, and the files that describe it. run.log is the pipeline's console
+// output; the Run log page, the timeline and the repair histories quote it.
+for (const f of ["run_summary.json", "ledger.json", "coverage_grid.json", "run.log"]) copy(`${RUN}/${f}`);
+for (const f of ["README.md", "MANUAL_STEPS.md", "config.yaml", "pyproject.toml", "docs/MODELS.md", "docs/LIMITATIONS.md", "docs/TECHNICAL_EXPLANATION.md"]) copy(f);
 copy("evidence/distinctness_matrix.json");
 for (const f of list("evidence/clean_container")) copy(`evidence/clean_container/${f}`);
 
@@ -41,8 +42,20 @@ for (const task of summary.accepted_tasks) {
     copy(`evidence/harbor/${task}/${agent}/reward.txt`);
     copy(`evidence/harbor/${task}/${agent}/grading_summary.json`);
   }
+  // The whole Harbor package, so the site can offer it as a download.
   const s = `samples/${task}`;
-  for (const f of ["instruction.md", "task.toml", "solution/reference.patch", "tests/fail_to_pass.json", "tests/pass_to_pass.json"]) copy(`${s}/${f}`);
+  for (const f of [
+    "instruction.md",
+    "task.toml",
+    "environment/Dockerfile",
+    "solution/reference.patch",
+    "solution/solve.sh",
+    "tests/fail_to_pass.json",
+    "tests/pass_to_pass.json",
+    "tests/grade.py",
+    "tests/test.sh",
+  ])
+    copy(`${s}/${f}`);
   for (const f of list(`${s}/tests/feature`)) if (f.endsWith(".py")) copy(`${s}/tests/feature/${f}`);
 }
 for (const task of summary.rejected_tasks) {

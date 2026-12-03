@@ -60,6 +60,19 @@
 }
 .head[data-clickable]:active .disc { transform: scale(.96); }
 
+/* local addition (tessera): the chosen step. The tint slides between rows, behind the marker and text. */
+.list { isolation: isolate; }
+.head { position: relative; }
+.selection { position: absolute; z-index: -1; inset: -8px -10px; border-radius: var(--radius-control); background: color-mix(in oklab, var(--foreground) 6%, var(--surface)); pointer-events: none; }
+.item[data-selected] .label { color: var(--foreground); font-weight: 600; }
+.item[data-selected][data-status="complete"] .head .disc { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px color-mix(in oklab, var(--foreground) 14%, transparent); }
+/* The marker sits level with the middle of a label and its one-line description, so the tint frames both evenly. */
+.vertical { --marker-offset: 6px; }
+.vertical .marker { margin-top: var(--marker-offset); }
+.vertical .text { padding-top: 0; }
+.vertical .connector { top: calc(var(--marker-offset) + var(--marker) + var(--halo) + 2px); bottom: calc(var(--halo) + 2px - var(--marker-offset)); }
+.compact.vertical { --marker-offset: 0px; }
+
 .srOnly, .compact .text { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .compact.horizontal .caption { display: grid; }
 /* Four labels no longer fit side by side: keep the markers and name the current step underneath. */

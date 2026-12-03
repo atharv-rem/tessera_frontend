@@ -1,7 +1,12 @@
+import { DownloadIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { pageMetadata } from "@/lib/seo";
 import { Alert } from "@/components/arc/alert/alert";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
+import { Skeleton } from "@/components/arc/skeleton/skeleton";
+import { StatsBand } from "@/components/stats-band";
 import { Markdown, PageHeader, Section, StatusBadge, gateName } from "../../_components/page-parts";
 import {
   AcceptanceTable,
@@ -12,6 +17,9 @@ import {
   TaskTabs,
   TestFiles,
 } from "../../_components/task-parts";
+import { TaskPill } from "../../_components/status-pill";
+import { plainReason } from "../../_lib/reasons";
+import { repairsFor, type LogLine } from "../../_lib/run-log";
 import { candidates, taskDetail, trimForViewer } from "../../_lib/tessera";
 import styles from "../../dashboard.module.css";
 
@@ -21,34 +29,49 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/dashboard/tasks/[id]">) {
   const { id } = await params;
-  return { title: `${id} — Tessera dashboard` };
+  const c = candidates().find((x) => x.short === id);
+  if (!c) return { title: "Task not found — Tessera dashboard", robots: { index: false } };
+  const outcome = c.status === "accepted" ? "an accepted task, with its instruction, patch, tests and checks" : "a candidate that was not accepted, with the check that stopped it and why";
+  return pageMetadata(`/dashboard/tasks/${id}`, `${id}: ${c.title} — Tessera`, `${c.title} (${c.module}): ${outcome}.`);
 }
 
 const ran = (status: string | undefined) => status === "passed" || status === "failed";
-const reward = (n: number | null | undefined) => (n == null ? "none" : n.toFixed(1));
+/** A reward as a stats widget value, saying "none" instead of showing a zero that was never scored. */
+const rewardStat = (n: number | null | undefined) => (n == null ? { value: 0, text: "none" } : { value: n, decimals: 1 });
+/** "parameter_validation_rules" -> "Parameter validation rules". */
+/**
+ * Every task is prerendered (generateStaticParams), so a page load gets the full
+ * HTML. The id is read inside <Suspense> so client navigations have a shell to
+ * show at once; links to tasks use prefetch={true} to fetch the task itself too.
+ */
+export default function TaskPage({ params }: PageProps<"/dashboard/tasks/[id]">) {
+  return (
+    <Suspense
+      fallback={
+        <main className={styles.page} aria-busy>
+          <Skeleton lines={10} label="Loading the task" />
+        </main>
+      }
+    >
+      <Task params={params} />
+    </Suspense>
+  );
+}
 
-export default async function TaskPage({ params }: PageProps<"/dashboard/tasks/[id]">) {
+async function Task({ params }: { params: PageProps<"/dashboard/tasks/[id]">["params"] }) {
   const { id } = await params;
   const t = taskDetail(id);
   if (!t) notFound();
   const c = t.candidate;
   const accepted = c.status === "accepted";
   const gate = (key: string) => c.gates.find((g) => g.key === key);
-  const parent = accepted ? { href: "/dashboard/accepted", label: "Accepted" } : { href: "/dashboard/rejected", label: "Rejected" };
 
   const tabs: { value: string; label: string; content: React.ReactNode }[] = [
     {
       value: "instruction",
       label: "Instruction",
       content: t.instruction ? (
-        <div className={styles.stack}>
-          <p className={styles.meta}>
-            {accepted
-              ? "instruction.md: the only file the agent sees."
-              : "requirements.md: rejected tasks are never packaged, so there is no instruction.md."}
-          </p>
-          <Markdown>{t.instruction.markdown}</Markdown>
-        </div>
+        <Markdown>{t.instruction.markdown}</Markdown>
       ) : (
         <EmptyState title="No instruction saved" description="The pipeline did not save an instruction or requirements file for this task." />
       ),
@@ -67,20 +90,14 @@ export default async function TaskPage({ params }: PageProps<"/dashboard/tasks/[
       label: "Tests",
       content: t.tests.length ? (
         <div className={styles.stack}>
-          <dl className={styles.facts}>
-            <div>
-              <dt>Fail-to-pass tests</dt>
-              <dd>{t.f2pCount}</dd>
-            </div>
-            <div>
-              <dt>Pass-to-pass tests</dt>
-              <dd>{t.p2pCount?.toLocaleString("en-US")}</dd>
-            </div>
-            <div>
-              <dt>Requirements</dt>
-              <dd>{t.acceptance.length}</dd>
-            </div>
-          </dl>
+          <StatsBand
+            label="Test counts"
+            stats={[
+              { label: "Fail-to-pass tests", value: t.f2pCount ?? 0 },
+              { label: "Pass-to-pass tests", value: t.p2pCount ?? 0 },
+              { label: "Requirements", value: t.acceptance.length },
+            ]}
+          />
           {t.acceptance.length ? <AcceptanceTable rows={t.acceptance} /> : null}
           <TestFiles files={t.tests} />
         </div>
@@ -110,16 +127,13 @@ export default async function TaskPage({ params }: PageProps<"/dashboard/tasks/[
       label: "Harbor",
       content: (
         <div className={styles.stack}>
-          <dl className={styles.facts}>
-            <div>
-              <dt>nop reward (must be 0.0)</dt>
-              <dd>{reward(c.harbor?.nop)}</dd>
-            </div>
-            <div>
-              <dt>oracle reward (must be 1.0)</dt>
-              <dd>{reward(c.harbor?.oracle)}</dd>
-            </div>
-          </dl>
+          <StatsBand
+            label="Harbor rewards"
+            stats={[
+              { label: "nop reward", caption: "Must be 0.0", ...rewardStat(c.harbor?.nop) },
+              { label: "oracle reward", caption: "Must be 1.0", ...rewardStat(c.harbor?.oracle) },
+            ]}
+          />
           {t.harborRuns.length ? (
             t.harborRuns.map((r) => (
               <JsonBlock
@@ -141,75 +155,101 @@ export default async function TaskPage({ params }: PageProps<"/dashboard/tasks/[
       value: "solve",
       label: "Blind solve",
       content: c.g7 ? (
-        <dl className={styles.facts}>
-          <div>
-            <dt>Reward</dt>
-            <dd>{reward(c.g7.reward)}</dd>
-          </div>
-          <div>
-            <dt>Fail-to-pass passed</dt>
-            <dd>
-              {c.g7.f2pPassed ?? 0} / {c.g7.f2pTotal ?? 0}
-            </dd>
-          </div>
-          <div>
-            <dt>Regression failures</dt>
-            <dd>{c.g7.regressions ?? 0}</dd>
-          </div>
-          <div>
-            <dt>Attempts</dt>
-            <dd>{c.g7.attempts}</dd>
-          </div>
-        </dl>
+        <StatsBand
+          label="Blind solve results"
+          stats={[
+            { label: "Reward", ...rewardStat(c.g7.reward) },
+            { label: "Fail-to-pass passed", value: c.g7.f2pPassed ?? 0, suffix: `of ${c.g7.f2pTotal ?? 0}` },
+            { label: "Regression failures", value: c.g7.regressions ?? 0 },
+            { label: "Attempts", value: c.g7.attempts },
+          ]}
+        />
       ) : (
         <EmptyState title="No solver result" description="G7 ran but saved no grading." />
       ),
     });
   }
 
+  const repairs = repairsFor(c.id);
+  const plain = plainReason(c);
+  const quote = (l: LogLine) => (
+    <Link href={`/dashboard/log#L${l.n}`} className={styles.logQuote} key={l.n}>
+      <span className={styles.logNo}>{l.n}</span>
+      <span>{l.text.trim()}</span>
+    </Link>
+  );
+
   return (
-    <main className={styles.page}>
+    <main className={`${styles.page} ${styles.overview} ${styles.taskPage}`}>
       <PageHeader
         before={
-          <nav aria-label="Breadcrumb">
-            <ol className={styles.breadcrumb}>
-              <li>
-                <Link href={parent.href}>{parent.label}</Link>
-              </li>
-              <li aria-hidden>/</li>
-              <li aria-current="page">{c.short}</li>
-            </ol>
-          </nav>
+          <div>
+            <TaskPill id={c.short} />
+          </div>
         }
         title={c.title}
-        meta={
+        titleAction={
           <>
-            <span className={styles.mono}>{c.id}</span>
             <StatusBadge status={c.status} />
-            <span>
-              {c.module} · {c.axis} · {c.filesChanged.length} file{c.filesChanged.length === 1 ? "" : "s"} changed
-            </span>
-            <span>
-              {c.repairs} repair{c.repairs === 1 ? "" : "s"}
-            </span>
+            {accepted ? (
+              <a href={`/packages/${c.id}.zip`} download className={`${styles.downloadButton} ${styles.downloadButtonOutline}`}>
+                <DownloadIcon size={14} aria-hidden="true" />
+                Download task package
+              </a>
+            ) : null}
           </>
         }
       />
 
       {!accepted ? (
         <Alert tone="danger" title={`Stopped at ${gateName(c.firstFailingGate)}`}>
-          {c.reason}
+          {plain && plain.text !== plain.raw ? (
+            <>
+              {plain.text}
+              <span className={styles.rawReason}>
+                Logged reason: <span className={styles.mono}>{plain.raw}</span>
+              </span>
+            </>
+          ) : (
+            c.reason
+          )}
         </Alert>
       ) : null}
 
-      <Section title="Gates">
+      {repairs.length ? (
+        <Section title="Repair history">
+          <p className={styles.meta} style={{ marginBottom: 8 }}>
+            When a check failed, the pipeline sent the error back to the model and ran the checks again. Quoted from
+            run.log; click a line to see it in place.
+          </p>
+          <ol className={styles.repairList}>
+            {repairs.map((r) => (
+              <li key={r.line.n}>
+                <p className={styles.repairHead}>
+                  Repair #{r.number} after <span className={styles.mono}>{r.after}</span>
+                </p>
+                <div className={styles.logQuotes}>
+                  {r.failure.length ? r.failure.map(quote) : null}
+                  {quote(r.line)}
+                  {r.notes.map(quote)}
+                </div>
+                {!r.failure.length ? (
+                  <p className={styles.meta}>The log records no failure line for this check before the repair.</p>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        </Section>
+      ) : null}
+
+      <section className={styles.card} aria-label="Gates" id="gates" style={{ scrollMarginTop: 16 }}>
         <GateExplorer
           reason={c.reason}
           gates={c.gates.map((g) => ({ key: g.key, label: g.label, status: g.status, record: trimForViewer(g.record) }))}
         />
-      </Section>
+      </section>
 
-      <Section>
+      <Section id="task-files">
         <TaskTabs tabs={tabs} />
       </Section>
     </main>

@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "trees": {
+      "commit": "e46ea73e787f54d66732fcc0364b86a58ebffa53",
+      "computedHash": "2fc6b4d2557dfdafa9880fb8ace37a02419e9248efa84262ccb6553889227526",
+      "skillPath": "skills/trees/SKILL.md",
+      "source": "pierrecomputer/pierre",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

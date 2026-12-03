@@ -13,16 +13,21 @@
 .table th[data-sorted] { color: var(--foreground); }
 .table td { height: 52px; padding: 0 var(--space-4); border-bottom: 1px solid var(--border-subtle); color: var(--foreground); font-weight: 400; vertical-align: middle; overflow-wrap: anywhere; }
 .table tbody tr:last-child td { border-bottom: 0; }
-.table [data-numeric] { text-align: right; font-variant-numeric: tabular-nums; }
+/* local change (tessera): numbers are left aligned like every other cell. */
+.table [data-numeric] { font-variant-numeric: tabular-nums; }
+/* local addition (tessera): lines between columns. The table keeps separate borders, so a frozen column carries its own line. */
+@media (min-width: 621px) {
+  .table th:not(:last-child), .table td:not(:last-child) { border-right: 1px solid var(--border); }
+}
 .table[data-selectable] tbody tr { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .table[data-selectable] tbody tr[data-selected] td { --cell-fill: color-mix(in oklab, var(--accent) 8%, var(--cell-base)); }
 .table[data-selectable] [data-primary]:not([data-sortable]), .table[data-selectable] th[data-primary] .sortButton { padding-left: var(--space-2); }
 
 .sortButton { display: flex; width: 100%; height: 44px; align-items: center; justify-content: flex-start; border: 0; padding: 0 var(--space-4); background: transparent; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.table th[data-numeric] .sortButton { justify-content: flex-end; }
 .sortInner { display: inline-flex; align-items: center; gap: 6px; border-radius: var(--radius-control); transition: color var(--duration-fast) var(--ease-standard); }
-/* Right-aligned columns lead with the arrow so the label lines up with the digits below it. */
-.table th[data-numeric] .sortInner { flex-direction: row-reverse; }
+/* Local addition (tessera): column header icons. */
+.headLabel { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.headLabel svg { width: 14px; height: 14px; flex: none; }
 .sortIcon { position: relative; display: grid; width: 16px; height: 16px; flex: none; place-items: center; }
 .sortHint, .sortArrow { position: absolute; inset: 0; display: grid; place-items: center; }
 .sortHint { color: var(--text-muted); opacity: 0; transition: opacity var(--duration-fast) var(--ease-standard); }
@@ -51,7 +56,7 @@
 .number { font-variant-numeric: tabular-nums; }
 .clear { height: 30px; flex: none; border: 0; border-radius: var(--radius-control); padding: 0 var(--space-3); background: transparent; color: var(--foreground); font: inherit; font-weight: 500; letter-spacing: inherit; cursor: pointer; transition: background-color var(--duration-fast) var(--ease-standard); -webkit-tap-highlight-color: transparent; }
 
-.empty { height: 120px !important; color: var(--text-muted) !important; text-align: center !important; }
+.empty { height: 120px !important; color: var(--text-muted) !important; text-align: left !important; }
 
 @media (hover: hover) and (pointer: fine) {
   .table tbody tr:hover td { --cell-fill: color-mix(in oklab, var(--foreground) 3%, var(--cell-base)); }
@@ -82,7 +87,6 @@
   @supports (animation-timeline: scroll()) { .table th.selectCell::after { animation: stripFade linear both; animation-timeline: scroll(nearest inline); animation-range: 0 24px; } }
   .table th .sortButton, .table[data-selectable] th[data-primary] .sortButton { width: auto; height: 32px; border-radius: var(--radius-control); padding: 0 10px; transition: background-color var(--duration-standard) var(--ease-standard), color var(--duration-standard) var(--ease-standard); }
   .table th[data-sorted] .sortButton { background: var(--surface-muted); }
-  .table th[data-numeric] .sortInner { flex-direction: row; }
   .sortButton:focus-visible { --focus-outline-offset: 1px; }
   .table tbody { display: block; width: 100%; }
   /* Rows fold into two lines: the first column with its number, then the remaining details. */

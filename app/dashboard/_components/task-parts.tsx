@@ -1,22 +1,20 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
-import { File, FileDiff } from "@pierre/diffs/react";
-import { parsePatchFiles } from "@pierre/diffs";
+import { BugIcon, ContainerIcon, EyeOffIcon, FileDiffIcon, FileTextIcon, FlaskConicalIcon, type LucideIcon } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
 import { Badge } from "@/components/arc/badge/badge";
-import { JsonViewer } from "@/components/arc/json-viewer/json-viewer";
-import SegmentedControl from "@/components/arc/segmented-control/segmented-control";
 import { Skeleton } from "@/components/arc/skeleton/skeleton";
 import { SortableDataTable } from "@/components/arc/sortable-data-table/sortable-data-table";
 import { Stepper } from "@/components/arc/stepper/stepper";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/arc/tabs/tabs";
+import { JsonExplorer, type JsonValue } from "@/components/json-explorer";
 import styles from "../dashboard.module.css";
 
-/** The diff and code viewers measure the page, so they render after mount. */
-const noSubscribe = () => () => {};
-function useMounted() {
-  return useSyncExternalStore(noSubscribe, () => true, () => false);
-}
+// The patch and test viewers use @pierre/diffs, the biggest library on the page.
+// They only render in the browser, inside tabs that are closed when the page
+// opens, so they load on demand (and in the background once the page is idle).
+const importViewers = () => import("./code-viewers");
 
 /* ------------------------------------------------------------ gates */
 
@@ -36,22 +34,30 @@ export function GateExplorer({ gates, reason }: { gates: GateStep[]; reason: str
 
   return (
     <div className={styles.gateExplorer}>
-      <Stepper
-        orientation="vertical"
-        label="Gates in pipeline order"
-        current={current}
-        completeLabel="Every gate passed"
-        onStepSelect={setSelected}
-        steps={gates.map((g) => ({
-          id: g.key,
-          label: g.label,
-          description: g.status === "not_run" ? "Not run" : g.status === "passed" ? "Passed" : undefined,
-          error: g.status === "failed" ? reason ?? "Failed" : undefined,
-        }))}
-      />
-      <div className={styles.stack}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <h3 className={styles.sectionTitle} style={{ margin: 0 }}>
+      {/* The title sits in the left column, so it shares a row with the selected gate's heading. */}
+      <div className={styles.gateList}>
+        <div className={styles.gateHead}>
+          <h2 className={styles.sectionTitle}>Gates</h2>
+        </div>
+        <Stepper
+          orientation="vertical"
+          label="Gates in pipeline order"
+          current={current}
+          completeLabel="Every gate passed"
+          onStepSelect={setSelected}
+          selected={selected}
+          intro
+          steps={gates.map((g) => ({
+            id: g.key,
+            label: g.label,
+            description: g.status === "not_run" ? "Not run" : g.status === "passed" ? "Passed" : undefined,
+            error: g.status === "failed" ? reason ?? "Failed" : undefined,
+          }))}
+        />
+      </div>
+      <div className={styles.gateDetail}>
+        <div className={styles.gateHead}>
+          <h3 className={styles.sectionTitle}>
             {gate.label}
           </h3>
           {gate.status === "passed" ? (
@@ -61,23 +67,18 @@ export function GateExplorer({ gates, reason }: { gates: GateStep[]; reason: str
           ) : (
             <Badge tone="neutral">Not run</Badge>
           )}
-          {selected !== lastRun ? (
-            <button type="button" className={styles.textButton} onClick={() => setSelected(lastRun)}>
-              {failedAt >= 0 ? "Back to the failing gate" : "Back to the last gate"}
-            </button>
-          ) : null}
         </div>
         <p className={styles.meta}>
           Click a passed gate on the left to see what it recorded. Long lists are shortened here; the full record is in
           the task&apos;s validation_report.json.
         </p>
-        <JsonViewer
+        <JsonExplorer
           key={gate.key}
-          data={gate.record ?? { note: "This gate did not run." }}
+          data={(gate.record ?? { note: "This gate did not run." }) as JsonValue}
           rootName={gate.key}
-          defaultExpandDepth={2}
-          maxHeight={460}
-          label={`Evidence for ${gate.label}`}
+          defaultDepth={2}
+          title={`Evidence for ${gate.label}`}
+          className="max-w-none"
         />
       </div>
     </div>
@@ -86,72 +87,81 @@ export function GateExplorer({ gates, reason }: { gates: GateStep[]; reason: str
 
 /* ------------------------------------------------------------- tabs */
 
+const TAB_ICONS: Record<string, LucideIcon> = {
+  instruction: FileTextIcon,
+  patch: FileDiffIcon,
+  tests: FlaskConicalIcon,
+  mutation: BugIcon,
+  harbor: ContainerIcon,
+  solve: EyeOffIcon,
+};
+
+/** The open tab follows the URL hash (#tests, #mutation, …), so a tab can be linked to. */
 export function TaskTabs({ tabs }: { tabs: { value: string; label: string; content: React.ReactNode }[] }) {
+  const [value, setValue] = useState(tabs[0]?.value ?? "");
+  // Fetch the code viewers in the background, so the Patch and Tests tabs open without a wait.
+  useEffect(() => {
+    if (!tabs.some((t) => t.value === "patch" || t.value === "tests")) return;
+    const load = () => void importViewers().catch(() => {});
+    if (typeof requestIdleCallback === "function") {
+      const id = requestIdleCallback(load, { timeout: 4000 });
+      return () => cancelIdleCallback(id);
+    }
+    const id = setTimeout(load, 2000);
+    return () => clearTimeout(id);
+  }, [tabs]);
+  useEffect(() => {
+    const fromHash = () => {
+      const h = window.location.hash.slice(1);
+      if (tabs.some((t) => t.value === h)) {
+        setValue(h);
+        requestAnimationFrame(() => document.getElementById("task-files")?.scrollIntoView({ block: "start" }));
+      }
+    };
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    return () => window.removeEventListener("hashchange", fromHash);
+  }, [tabs]);
+  const change = (v: string) => {
+    setValue(v);
+    history.replaceState(null, "", `#${v}`);
+  };
   return (
-    <Tabs defaultValue={tabs[0]?.value}>
-      <TabsList aria-label="Task files and checks">
-        {tabs.map((t) => (
-          <TabsTrigger key={t.value} value={t.value}>
-            {t.label}
-          </TabsTrigger>
-        ))}
-      </TabsList>
+    <Tabs value={value} onValueChange={change}>
+      <div className={styles.taskTabBar}>
+        <TabsList aria-label="Task files and checks">
+          {tabs.map((t) => {
+            const Icon = TAB_ICONS[t.value];
+            return (
+              <TabsTrigger key={t.value} value={t.value}>
+                <span className={styles.taskTab}>
+                  {Icon ? <Icon size={15} aria-hidden="true" /> : null}
+                  {t.label}
+                </span>
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+      </div>
       {tabs.map((t) => (
         <TabsContent key={t.value} value={t.value}>
-          <div style={{ paddingTop: 20 }}>{t.content}</div>
+          {t.content}
         </TabsContent>
       ))}
     </Tabs>
   );
 }
 
-/* ------------------------------------------------------------ patch */
+/* ---------------------------------------------- patch and test files */
 
-export function PatchView({ patch }: { patch: string }) {
-  const mounted = useMounted();
-  const [style, setStyle] = useState<"split" | "unified">("split");
-  const files = useMemo(() => parsePatchFiles(patch).flatMap((p) => p.files), [patch]);
-
-  return (
-    <div className={styles.stack}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <p className={styles.meta}>
-          reference.patch · {files.length} file{files.length === 1 ? "" : "s"} · read only
-        </p>
-        <SegmentedControl
-          label="Diff layout"
-          value={style}
-          onValueChange={(v) => setStyle(v as "split" | "unified")}
-          options={[
-            { value: "split", label: "Split" },
-            { value: "unified", label: "Unified" },
-          ]}
-        />
-      </div>
-      {mounted ? (
-        files.map((f, i) => (
-          <FileDiff key={`${f.name}-${i}`} fileDiff={f} options={{ diffStyle: style, themeType: "light" }} />
-        ))
-      ) : (
-        <Skeleton lines={8} label="Loading the patch" />
-      )}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------ tests */
-
-export function TestFiles({ files }: { files: { name: string; contents: string }[] }) {
-  const mounted = useMounted();
-  if (!mounted) return <Skeleton lines={8} label="Loading the test files" />;
-  return (
-    <div className={styles.stack}>
-      {files.map((f) => (
-        <File key={f.name} file={{ name: f.name, contents: f.contents }} options={{ themeType: "light" }} />
-      ))}
-    </div>
-  );
-}
+export const PatchView = dynamic(() => importViewers().then((m) => m.PatchView), {
+  ssr: false,
+  loading: () => <Skeleton lines={8} label="Loading the patch" />,
+});
+export const TestFiles = dynamic(() => importViewers().then((m) => m.TestFiles), {
+  ssr: false,
+  loading: () => <Skeleton lines={8} label="Loading the test files" />,
+});
 
 export function AcceptanceTable({ rows }: { rows: { id: string; text: string; tests: string[] }[] }) {
   return (
@@ -194,7 +204,7 @@ export function MutationTable({ rows }: { rows: { id: string; desc: string; kill
           label: "Caught",
           sortable: true,
           width: 110,
-          render: (v) => (v ? <Badge tone="success" dot>Caught</Badge> : <Badge tone="danger" dot>Survived</Badge>),
+          render: (v) => (v ? <Badge tone="success" dot>Caught</Badge> : <Badge color="sky" dot>Survived</Badge>),
         },
       ]}
     />
@@ -202,5 +212,5 @@ export function MutationTable({ rows }: { rows: { id: string; desc: string; kill
 }
 
 export function JsonBlock({ data, label, name }: { data: unknown; label: string; name: string }) {
-  return <JsonViewer data={data} rootName={name} defaultExpandDepth={1} maxHeight={360} label={label} />;
+  return <JsonExplorer data={(data ?? null) as JsonValue} rootName={name} title={label} className="max-w-none" />;
 }

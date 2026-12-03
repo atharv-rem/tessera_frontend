@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
+import { AnimatePresence, animate, motion, useInView, useMotionValue, useReducedMotion } from "motion/react";
 import { motionTokens } from "../lib/motion-tokens";
 import styles from "./stepper.module.css";
 
@@ -29,7 +29,7 @@ export interface StepperProps {
   /** Index of the step in progress. `steps.length` marks the whole flow complete. */
   current: number;
   orientation?: StepperOrientation;
-  /** Called with the index of a completed step when it is chosen. Without it the stepper is a read-only indicator. */
+  /** Called with the index of a completed or failed step when it is chosen. Without it the stepper is a read-only indicator. */
   onStepSelect?: (index: number) => void;
   /** `current` shows only the active step's description, for tight spaces. Errors always show. */
   details?: "all" | "current";
@@ -41,7 +41,14 @@ export interface StepperProps {
   /** Announced, and shown in the compact caption, once every step is complete. */
   completeLabel?: string;
   className?: string;
+  /** local addition (tessera): highlights the chosen step, whose content is shown elsewhere. */
+  selected?: number;
+  /** local addition (tessera): the first time it scrolls into view, play progress from the start up to `current`. */
+  intro?: boolean;
 }
+
+/** local addition (tessera): how long the intro spends on each step. */
+const INTRO_STEP = .14;
 
 type GlyphKind = "number" | "check" | "error";
 
@@ -114,10 +121,22 @@ function Marker({ number, kind, current, glyphDelay, ringDelay, reduced }: { num
 
 const statusText: Record<StepperStatus, string> = { complete: "Completed", current: "", upcoming: "Not started", error: "Error" };
 
-export function Stepper({ steps, current, orientation = "horizontal", onStepSelect, details = "all", compact = false, label = "Progress", completeLabel = "All steps complete", className }: StepperProps) {
+export function Stepper({ steps, current, orientation = "horizontal", onStepSelect, details = "all", compact = false, label = "Progress", completeLabel = "All steps complete", className, selected, intro = false }: StepperProps) {
   const reduced = useReducedMotion() ?? false;
   const count = steps.length;
-  const active = Math.min(Math.max(Math.round(current), 0), count);
+  const target = Math.min(Math.max(Math.round(current), 0), count);
+  // The intro walks progress up one step at a time, so each tick and the line below it draw in turn.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(rootRef, { once: true });
+  const [reached, setReached] = useState(intro ? 0 : Infinity);
+  const playing = reached < target;
+  const active = playing ? reached : target;
+  useEffect(() => {
+    if (!playing || !inView) return;
+    const timer = setTimeout(() => setReached((n) => (reduced || n + 1 >= target ? Infinity : n + 1)), reduced ? 0 : INTRO_STEP * 1000);
+    return () => clearTimeout(timer);
+  }, [playing, inView, reached, reduced, target]);
+  const selectedId = useId();
   // Remember where progress came from, so a jump across several steps fills or drains its connectors one after another.
   const [travel, setTravel] = useState({ to: active, from: active });
   if (travel.to !== active) setTravel({ to: active, from: travel.to });
@@ -128,7 +147,7 @@ export function Stepper({ steps, current, orientation = "horizontal", onStepSele
     if (active > from) return index >= from && index < active ? (index - from) * gap : 0;
     return index >= active && index < from ? (from - 1 - index) * gap : 0;
   };
-  const ringDelay = reduced ? 0 : Math.max(0, Math.abs(active - from) - 1) * gap + .12;
+  const ringDelay = reduced || playing ? 0 : Math.max(0, Math.abs(active - from) - 1) * gap + .12;
   const interactive = Boolean(onStepSelect);
   const vertical = orientation === "vertical";
   const done = active >= count;
@@ -149,28 +168,32 @@ export function Stepper({ steps, current, orientation = "horizontal", onStepSele
 
   const Root = interactive ? "nav" : "div";
   const classes = [styles.root, vertical ? styles.vertical : styles.horizontal, compact ? styles.compact : "", className].filter(Boolean).join(" ");
-  return <Root className={classes} aria-label={label} role={interactive ? undefined : "group"}>
+  return <Root ref={rootRef} className={classes} aria-label={label} role={interactive ? undefined : "group"}>
     <ol className={styles.list} style={vertical ? undefined : { gridTemplateColumns: count > 1 ? `repeat(${count - 1}, minmax(0, 1fr)) auto` : "auto" }} onKeyDown={interactive ? onKeyDown : undefined}>
       {steps.map((step, index) => {
         const isCurrent = index === active;
-        const status: StepperStatus = step.error ? "error" : index < active ? "complete" : isCurrent ? "current" : "upcoming";
-        const clickable = interactive && index < active;
-        const detail = step.error ?? (details === "all" || isCurrent ? step.description : undefined);
-        const kind: GlyphKind = step.error ? "error" : index < active ? "check" : "number";
+        // During the intro a failure stays hidden until progress reaches it.
+        const error = playing && index > active ? undefined : step.error;
+        const status: StepperStatus = error ? "error" : index < active ? "complete" : isCurrent ? "current" : "upcoming";
+        const clickable = interactive && (index < active || Boolean(error));
+        const isSelected = !playing && index === selected;
+        const detail = error ?? (details === "all" || isCurrent ? step.description : undefined);
+        const kind: GlyphKind = error ? "error" : index < active ? "check" : "number";
         const content: ReactNode = <>
+          {isSelected ? <motion.span layoutId={selectedId} className={styles.selection} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={reduced ? still : motionTokens.spring.smooth} /> : null}
           <Marker number={index + 1} kind={kind} current={isCurrent} glyphDelay={delayAt(index)} ringDelay={ringDelay} reduced={reduced} />
           <span className={styles.text}>
             <span className={styles.label}>{step.label}</span>
             {statusText[status] ? <span className={styles.srOnly}>, {statusText[status]}</span> : null}
-            <SwapText text={detail} className={step.error ? styles.error : styles.description} reduced={reduced} />
+            <SwapText text={detail} className={error ? styles.error : styles.description} reduced={reduced} />
           </span>
         </>;
-        return <li key={step.id} className={styles.item} data-status={status}>
+        return <li key={step.id} className={styles.item} data-status={status} data-selected={isSelected || undefined}>
           {index < count - 1 ? <span className={styles.connector} aria-hidden="true">
-            <motion.span key={orientation} className={styles.fill} initial={false} animate={vertical ? { scaleY: index < active ? 1 : 0 } : { scaleX: index < active ? 1 : 0 }} transition={reduced ? still : { ...motionTokens.spring.smooth, delay: delayAt(index) }} />
+            <motion.span key={orientation} className={styles.fill} initial={false} animate={vertical ? { scaleY: index < active ? 1 : 0 } : { scaleX: index < active ? 1 : 0 }} transition={reduced ? still : playing ? { duration: INTRO_STEP, ease: "linear" } : { ...motionTokens.spring.smooth, delay: delayAt(index) }} />
           </span> : null}
           {interactive
-            ? <button type="button" className={styles.head} data-clickable={clickable || undefined} data-reachable={index <= active || undefined} aria-current={isCurrent ? "step" : undefined} aria-disabled={clickable ? undefined : true} tabIndex={clickable ? undefined : -1} onClick={clickable ? () => onStepSelect?.(index) : undefined}>{content}</button>
+            ? <button type="button" className={styles.head} data-clickable={clickable || undefined} data-reachable={index <= active || undefined} aria-current={isCurrent ? "step" : isSelected ? "true" : undefined} aria-disabled={clickable ? undefined : true} tabIndex={clickable ? undefined : -1} onClick={clickable ? () => onStepSelect?.(index) : undefined}>{content}</button>
             : <span className={styles.head} aria-current={isCurrent ? "step" : undefined}>{content}</span>}
         </li>;
       })}
@@ -179,7 +202,7 @@ export function Stepper({ steps, current, orientation = "horizontal", onStepSele
       <SwapText text={now?.label ?? completeLabel} className={styles.captionLabel} reduced={reduced} />
       <SwapText text={now?.error ?? now?.description} className={now?.error ? styles.error : styles.description} reduced={reduced} />
     </span>}
-    <span className={styles.srOnly} aria-live="polite">{now ? `Step ${active + 1} of ${count}: ${now.label}` : completeLabel}</span>
+    <span className={styles.srOnly} aria-live="polite">{playing ? "" : now ? `Step ${active + 1} of ${count}: ${now.label}` : completeLabel}</span>
   </Root>;
 }
 

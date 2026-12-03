@@ -1,11 +1,13 @@
+import { CheckIcon, ListChecksIcon, ShieldCheckIcon, SlidersHorizontalIcon } from "lucide-react";
 import type { Metadata } from "next";
+import { dashboardMetadata } from "../_lib/page-metadata";
 import { Accordion } from "@/components/arc/accordion/accordion";
-import { CategoryBars } from "../_components/charts";
+import { DitherBars } from "../_components/dither-charts";
 import { InlineMd, PageHeader, Section } from "../_components/page-parts";
 import { GATE_ORDER, candidates, checkDocs, gateConfig, type GateKey } from "../_lib/tessera";
 import styles from "../dashboard.module.css";
 
-export const metadata: Metadata = { title: "Gates — Tessera dashboard" };
+export const metadata: Metadata = dashboardMetadata("/dashboard/gates", "Gates — Tessera dashboard");
 
 /** Which row of the checks table in TECHNICAL_EXPLANATION.md describes each gate. */
 function docRow(key: GateKey) {
@@ -34,6 +36,14 @@ function threshold(key: GateKey): string | null {
   }
 }
 
+/** The "How" cell is one long paragraph; each of its sentences is a separate check. */
+const sentences = (text: string) => text.split(/(?<=\.)\s+(?=[A-Z])/);
+
+/** Axis labels: "Precheck_base_ratio" -> "base", "G7_solver" -> "G7". The tooltip shows the full name. */
+function shortGate(key: GateKey) {
+  return key.startsWith("Precheck_") ? key.split("_")[1] : key.split("_")[0];
+}
+
 export default function Gates() {
   const all = candidates();
   const counts = GATE_ORDER.map((key) => {
@@ -48,19 +58,18 @@ export default function Gates() {
   });
 
   return (
-    <main className={styles.page}>
+    <main className={`${styles.page} ${styles.overview}`}>
       <PageHeader
         title="Gates"
         lede={`Every candidate goes through these checks in order, cheapest first, and stops at the first failure. Counts are across all ${all.length} candidates.`}
       />
 
       <Section title="Rejections per gate">
-        <CategoryBars
+        <DitherBars
           label="Candidates rejected at each gate, in pipeline order"
           valueName="Rejected"
-          orientation="horizontal"
-          fill="var(--danger)"
-          data={counts.map((c) => ({ label: c.label, value: c.failed }))}
+          scroll
+          data={counts.map((c) => ({ label: c.label, tick: shortGate(c.key), value: c.failed }))}
         />
         <p className={styles.caption}>
           {counts.reduce((n, c) => n + c.failed, 0)} of {all.length} candidates were rejected:{" "}
@@ -77,31 +86,51 @@ export default function Gates() {
             return {
               title: `${c.label}: ${c.passed} passed, ${c.failed} rejected, ${c.notRun} not run`,
               content: (
-                <dl className={styles.facts} style={{ gridTemplateColumns: "1fr" }}>
+                <div className={styles.gateDoc}>
                   {doc ? (
                     <>
-                      <div>
-                        <dt>What it proves</dt>
-                        <dd><InlineMd>{doc.proves}</InlineMd></dd>
+                      <div className={styles.gateProves}>
+                        <ShieldCheckIcon size={18} aria-hidden="true" />
+                        <div>
+                          <h3 className={styles.gateLabel}>What it proves</h3>
+                          <p>
+                            <InlineMd>{doc.proves}</InlineMd>
+                          </p>
+                        </div>
                       </div>
                       <div>
-                        <dt>How it checks</dt>
-                        <dd><InlineMd>{doc.how}</InlineMd></dd>
+                        <h3 className={styles.gateLabel}>
+                          <ListChecksIcon size={14} aria-hidden="true" />
+                          How it checks
+                        </h3>
+                        <ul className={styles.gateChecks}>
+                          {sentences(doc.how).map((sentence) => (
+                            <li key={sentence}>
+                              <CheckIcon size={14} aria-hidden="true" />
+                              <span>
+                                <InlineMd>{sentence}</InlineMd>
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
                     </>
                   ) : null}
                   {limit ? (
-                    <div>
-                      <dt>Threshold (config.yaml)</dt>
-                      <dd>{limit}</dd>
+                    <div className={styles.gateLimit}>
+                      <h3 className={styles.gateLabel}>
+                        <SlidersHorizontalIcon size={14} aria-hidden="true" />
+                        Threshold
+                        <span className={`${styles.mono} ${styles.gateSource}`}>config.yaml</span>
+                      </h3>
+                      <p>{limit}</p>
                     </div>
                   ) : null}
-                </dl>
+                </div>
               ),
             };
           })}
         />
-        <p className={styles.caption}>Descriptions come from docs/TECHNICAL_EXPLANATION.md, section 5.</p>
       </Section>
     </main>
   );

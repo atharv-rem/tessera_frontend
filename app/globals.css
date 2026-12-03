@@ -159,6 +159,10 @@ body {
   background: #ffffff;
   font-family: var(--font-figtree), sans-serif;
 }
+/* Dashboard dark mode: the sidebar's translucent border is drawn over the body, so it must not stay white. */
+html.dark body {
+  background: var(--background);
+}
 
 /* Fills the space on both sides of the 1340px column on wider screens.
    Diagonal Box pattern from Opensource UI (MIT):
@@ -352,4 +356,8 @@ body {
   html {
     @apply font-sans;
   }
+}
+/* Homepage hero: the intro bar sits on the sand, inset like the header. */
+.hero-intro {
+  margin: 0 clamp(20px, 4cqw, 64px) clamp(16px, 2.2cqw, 32px);
 }

@@ -25,6 +25,8 @@ export interface FilterToolbarProps {
   filters: FilterChip[];
   onRemove: (id: string) => void;
   onClearAll?: () => void;
+  /** Keeps Clear all on screen with no filters applied, where it is disabled. */
+  alwaysShowClear?: boolean;
   children?: ReactNode;
   label?: string;
   /** Adds an Add filter trigger that morphs into a two step field and value menu. */
@@ -395,7 +397,7 @@ export function FilterMenu({ fields, onSelect, active = [], label = "Add filter"
   </div>;
 }
 
-export function FilterToolbar({ filters, onRemove, onClearAll, children, label = "Active filters", addFilter }: FilterToolbarProps) {
+export function FilterToolbar({ filters, onRemove, onClearAll, alwaysShowClear, children, label = "Active filters", addFilter }: FilterToolbarProps) {
   const reduced = useReducedMotion() ?? false;
   const root = useRef<HTMLDivElement>(null), list = useRef<HTMLDivElement>(null);
   const armed = useRef(0), pendingFocus = useRef<number | null>(null);
@@ -451,7 +453,7 @@ export function FilterToolbar({ filters, onRemove, onClearAll, children, label =
       {addFilter ? <FilterMenu fields={addFilter.fields} onSelect={addFilter.onAdd} active={filters} label={addFilter.label} align={addFilter.align} /> : null}
       {children}
       <AnimatePresence initial={false}>
-        {filters.length > 0 ? <motion.span key="clear" className={styles.slot} {...slot(12)}><button className={styles.clear} type="button" onClick={() => { pendingFocus.current = -1; onClearAll?.(); }}><motion.span className={styles.clearText} {...text}>Clear all</motion.span></button></motion.span> : null}
+        {filters.length > 0 || alwaysShowClear ? <motion.span key="clear" className={styles.slot} {...slot(12)}><button className={styles.clear} type="button" disabled={!filters.length} onClick={() => { pendingFocus.current = -1; onClearAll?.(); }}><motion.span className={styles.clearText} {...text}>Clear all</motion.span></button></motion.span> : null}
       </AnimatePresence>
     </div>
     <span className={styles.srOnly} role="status">{message}</span>

@@ -11,9 +11,10 @@ export default createDualmarkMiddleware({ siteUrl: SITE_URL });
 export const config = {
   matcher: [
     {
-      // Skips Next internals, the twin route itself, and files in public/ and
-      // llms.txt, which have no markdown twin.
-      source: "/((?!_next/|favicon.ico|md/|.*\\.(?:svg|webp|png|jpe?g|gif|ico|txt|xml|json|webmanifest)$).*)",
+      // Skips Next internals, the twin route itself, files in public/ (images,
+      // task package zips), llms.txt, report.json and the link preview image,
+      // none of which has a markdown twin.
+      source: "/((?!_next/|favicon.ico|md/|opengraph-image|twitter-image|.*\\.(?:svg|webp|png|jpe?g|gif|ico|txt|xml|json|webmanifest|zip)$).*)",
       // Prefetches, RSC payloads and Server Actions (Accept: text/x-component)
       // are not page loads; Dualmark would answer the last two with 406.
       missing: [

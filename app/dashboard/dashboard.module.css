@@ -12,6 +12,20 @@
   flex: 1;
 }
 
+/* Tighter corners than Arc's defaults, for every widget in the dashboard. */
+.arcRoot:global(.arc) {
+  --radius-control: .375rem;
+  --radius-panel: .5rem;
+  --radius-surface: .625rem;
+}
+/* Tree view and JSON viewer hardcode their corners instead of using the tokens. */
+.arcRoot :global([role="tree"]) { border-radius: var(--radius-panel); }
+.arcRoot :global([role="treeitem"]),
+.arcRoot :global([role="treeitem"] > span),
+.arcRoot :global(label:has(> input[type="search"])),
+.arcRoot :global(label:has(> input[type="search"]) button),
+.arcRoot :global(button[aria-label$=" all"]) { border-radius: var(--radius-control); }
+
 .page {
   width: 100%;
   max-width: 1200px;
@@ -22,6 +36,10 @@
   align-content: start;
 }
 .page > * { min-width: 0; }
+/* With the sidebar beside it, line the page's description up with the sidebar's Search row. */
+@media (min-width: 768px) {
+  .page { padding-top: 26px; }
+}
 
 .header { display: grid; gap: 8px; }
 .arcRoot .title {
@@ -30,11 +48,24 @@
   font-family: var(--font-display);
   font-size: var(--text-3xl);
   font-weight: 400;
+  /* Cal Sans ships only a 400 weight and synthetic bold is too heavy, so thicken it with a thin stroke. */
+  -webkit-text-stroke: .15px currentColor;
   /* Cal Sans is already tight; Arc's display tracking would run words together. */
   letter-spacing: 0;
   line-height: var(--leading-display);
 }
-.lede { margin: 0; color: var(--text-secondary); font-size: var(--text-base); max-width: 70ch; }
+.lede { margin: 0; color: var(--text-secondary); font-size: var(--text-base); }
+/* Description with an action beside it: the text wraps only when it runs out of room. */
+.ledeRow { display: flex; align-items: center; gap: 8px 16px; }
+.ledeRow > .lede { min-width: 0; }
+/* The negative margin keeps a taller button from pushing the description off the sidebar's Search row. */
+.ledeAction { flex: none; margin-block: -8px; }
+/* The report download and the claims verdict sit at the far right of the page. */
+.ledeAction:has(> .downloadButton, > .statusPill) { margin-left: auto; }
+@media (max-width: 640px) {
+  .ledeRow { flex-direction: column; align-items: flex-start; }
+  .ledeAction { margin-block: 0; }
+}
 .meta { margin: 0; color: var(--text-muted); font-size: var(--text-sm); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .mono { font-family: var(--font-geist-mono, ui-monospace), ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; }
 
@@ -53,12 +84,45 @@
   padding: 24px;
   overflow: hidden;
 }
+/* Overview, and the pages that match it: tighter padding inside every widget. */
+.overview .card { padding: 16px; }
+/* Reproduce: the same 16px inside every card as Overview, with tighter timeline rows. */
+.reproduce .card { padding: 16px; }
+/* The timeline's own right padding and trailing margin would add to the card's, leaving 16px on some sides only. */
+.reproduce .card[aria-label="Verification history"] { padding-bottom: 10px; }
+.reproduce .card[aria-label="Verification history"] [role="heading"] { padding-right: 0; }
+.reproduce .card[aria-label="Verification history"] section:last-child > ol { margin-bottom: 0; }
+/* A timeline row is li > content > trigger; its marker moves up with the smaller padding. */
+.reproduce ol > li { --marker-top: 2px; }
+.reproduce ol > li > div > div:first-child { padding-block: 6px; padding-right: 0; }
+
 .tableScroll { overflow-x: auto; overscroll-behavior-x: contain; margin: -16px; padding: 8px; }
 /* Wide tables scroll inside their card instead of squeezing ids and snake_case values. */
 .tableScroll :global(table) { min-width: var(--table-min, 960px); }
+.tableBare { overflow-x: auto; overscroll-behavior-x: contain; }
+.tableBare :global(table) { min-width: var(--table-min, 960px); }
+/* The task column stays put while the rest of the table scrolls sideways. Phones fold rows instead of scrolling. */
+@media (min-width: 621px) {
+  .freezeFirst :global(table) :is(th, td):first-child { position: sticky; left: 0; z-index: 2; }
+  .freezeFirst :global(table) th:first-child { z-index: 3; }
+}
+/* No grey fill behind the sorted column (Task by default), so every column is the same white. */
+.freezeFirst > div { --column-tint: var(--surface); }
+/* Arc's filter toolbar without its frame: the chips, Add filter and Clear all sit together on the left
+   instead of at opposite ends of a mostly empty bar. */
+.filterBar > [role="group"] { min-height: 0; align-items: center; justify-content: flex-start; gap: 8px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.filterBar > [role="group"] > :first-child { flex: 0 1 auto; }
+/* With no chips the empty chip area still takes a gap, which would indent Add filter. */
+.filterBar[data-empty] > [role="group"] > :first-child { margin-right: -8px; }
 .nowrap { white-space: nowrap; }
+.modelName { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.modelName > svg { flex: none; }
 
-.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+/* Cards side by side share a height. */
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: stretch; }
+/* In a row of charts, the shorter chart sits in the middle of its card instead of leaving a gap below. */
+.chartRow > .card { display: flex; flex-direction: column; }
+.chartRow > .card > :last-child { margin-block: auto; }
 
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .listItem {
@@ -78,48 +142,87 @@
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.breadcrumb { display: flex; gap: 6px; font-size: var(--text-sm); color: var(--text-muted); margin: 0; padding: 0; list-style: none; }
-.breadcrumb a { color: var(--text-secondary); text-decoration: none; }
-.breadcrumb a:hover { color: var(--foreground); }
-
-.textButton {
-  appearance: none; border: 0; background: none; padding: 0; cursor: pointer;
-  font: inherit; font-size: var(--text-sm); color: var(--text-secondary);
-  text-decoration: underline; text-underline-offset: 3px;
+/* Behaviour axis pills: a tinted background with a haloed dot, all in one tone. */
+.axisPill {
+  display: inline-flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 8px;
+  font-size: var(--text-sm); font-weight: 500; line-height: 1.25;
+  color: var(--tone); background: color-mix(in srgb, var(--tone) 8%, transparent);
 }
-.textButton:hover { color: var(--foreground); }
+.axisPill::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent); }
+.axisPill[data-tone="grey"] { --tone: #5f6f89; }
+.axisPill[data-tone="indigo"] { --tone: #5458d6; }
+.axisPill[data-tone="green"] { --tone: #548a0b; }
+.axisPill[data-tone="amber"] { --tone: #b26f00; }
+.axisPill[data-tone="red"] { --tone: #d63354; }
+:global(html.dark) .axisPill { color: color-mix(in srgb, var(--tone) 55%, white); background: color-mix(in srgb, var(--tone) 24%, transparent); }
+
+
 
 /* Distinctness matrix */
-.matrix { display: grid; gap: 4px; width: max-content; max-width: 100%; overflow-x: auto; }
+.matrix { display: grid; gap: 4px; width: 100%; overflow-x: auto; }
 .matrixCell {
-  width: 56px; height: 40px; border-radius: 6px;
+  height: 40px; border-radius: 4px;
   display: grid; place-items: center;
   font-size: var(--text-xs); color: var(--text-muted);
   background: var(--surface-muted);
 }
-.matrixSame { background: color-mix(in oklab, var(--success) 22%, transparent); color: var(--foreground); }
+/* A solid blue under the dither, so the white text stays readable where the dither thins out. */
+.matrixSame { background: #2878d8; color: #fff; font-weight: 500; }
+.matrixCell { position: relative; overflow: hidden; }
+.matrixCell > span { position: relative; }
+.matrixFill { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .matrixHead { font-size: var(--text-xs); color: var(--text-secondary); display: grid; place-items: center; height: 40px; }
 .matrixRowHead { justify-items: end; padding-right: 8px; }
 .caption { margin: 12px 0 0; font-size: var(--text-sm); color: var(--text-secondary); }
 
+/* Doubled class: it has to outrank the padding in Arc's own .alert. */
+.compactAlert.compactAlert { gap: 6px; padding: var(--space-2) var(--space-3); }
+/* The description starts under the icon, not under the title: pull it back by the icon (18px) and the gap. */
+.compactAlert p { margin-left: calc(-18px - 6px); }
+
 /* Markdown */
-.prose { font-size: var(--text-base); line-height: 1.6; color: var(--foreground); max-width: 75ch; }
-.prose h1, .prose h2, .prose h3 { font-weight: 500; line-height: 1.3; margin: 1.4em 0 .5em; }
-.prose h1 { font-size: var(--text-xl); }
-.prose h2 { font-size: var(--text-lg); }
-.prose h3 { font-size: var(--text-base); }
-.prose p, .prose ul, .prose ol { margin: .6em 0; }
-.prose ul, .prose ol { padding-left: 1.3em; }
+.prose { font-size: var(--text-base); line-height: 1.65; color: var(--foreground); max-width: 88ch; overflow-wrap: break-word; }
+.prose h1, .prose h2, .prose h3 { font-weight: 500; line-height: 1.3; }
+/* Sections are ruled off from each other, each under its own heading. */
+.prose h2 { display: flex; align-items: center; gap: 10px; margin: 28px 0 12px; padding-top: 22px; border-top: 1px solid var(--border); font-size: var(--text-lg); }
+.prose h2 > svg { flex: none; color: var(--text-muted); }
+.prose h2[data-level="1"] { margin: 0 0 16px; padding: 0; border: 0; font-size: var(--text-xl); }
+.prose h2[data-level="1"] + h2 { margin-top: 0; }
+.prose h3 { margin: 20px 0 8px; font-size: var(--text-base); }
+.prose p, .prose ul, .prose ol { margin: .65em 0; }
+.prose ul, .prose ol { padding-left: 1.35em; }
 .prose ul { list-style: disc; }
 .prose ol { list-style: decimal; }
-.prose code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; background: var(--surface-muted); padding: .1em .35em; border-radius: 4px; }
-.prose pre { background: var(--surface-muted); padding: 12px 14px; border-radius: var(--radius-control); overflow-x: auto; }
-.prose pre code { background: none; padding: 0; }
+.prose li { margin: .35em 0; padding-left: .2em; }
+.prose li::marker { color: var(--text-muted); }
+.prose li > ul, .prose li > ol { margin: .35em 0; }
+.prose strong { font-weight: 600; }
+.prose a { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
+.prose blockquote { margin: 12px 0; padding: 2px 0 2px 14px; border-left: 3px solid var(--border-strong); color: var(--text-secondary); }
+.prose code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .84em; color: #5b34b0; background: color-mix(in srgb, #7c5ce0 9%, transparent); padding: .15em .4em; border-radius: 5px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+:global(html.dark) .prose code { color: #c9b8ff; background: rgb(150 110 255 / 16%); }
+.prose pre { margin: 12px 0; background: var(--surface-muted); border: 1px solid var(--border); padding: 12px 14px; border-radius: var(--radius-control); overflow-x: auto; line-height: 1.55; }
+.prose pre code, :global(html.dark) .prose pre code { color: inherit; background: none; padding: 0; }
+.proseTable { margin: 12px 0; overflow-x: auto; }
 .prose table { border-collapse: collapse; font-size: var(--text-sm); }
-.prose th, .prose td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+/* !important beats the inline alignment a markdown table can ask for. */
+.prose th, .prose td { border: 1px solid var(--border); padding: 7px 12px; text-align: left !important; }
+.prose th { background: var(--surface-muted); font-weight: 500; }
+/* Acceptance criteria: one bordered row each, with the id in its own column. */
+.prose ul:has(> .criterion) { display: grid; gap: 8px; padding: 0; list-style: none; }
+.prose .criterion { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); align-items: start; gap: 12px; margin: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.criterionId { justify-self: start; margin-top: .15em; padding: 1px 8px; border-radius: 6px; background: rgb(53 143 243 / 12%); color: #1d68c4; font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+:global(html.dark) .criterionId { background: rgb(53 143 243 / 20%); color: #8cc2ff; }
 
 .gateExplorer { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 24px; align-items: start; }
 @media (max-width: 760px) { .gateExplorer { grid-template-columns: 1fr; } }
+.gateList, .gateDetail { display: grid; gap: 10px; min-width: 0; align-content: start; }
+/* Both column headings get the same row height, so "Gates" and the selected gate line up. */
+.gateHead { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 28px; }
+.gateHead > .sectionTitle { margin: 0; }
+/* Tighter steps than Arc's default. Doubled class: it has to outrank the stepper's own padding. */
+.gateList.gateList li:not(:last-child) { padding-bottom: var(--space-3); }
+.taskPage .prose > :first-child { margin-top: 0; }
 
 .stack { display: grid; gap: 16px; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px 24px; margin: 0; }
@@ -132,6 +235,12 @@
 .chartScroll { overflow-x: auto; overscroll-behavior-x: contain; }
 .chartScroll > :first-child { min-width: 640px; }
 .donut { width: 100%; max-width: 260px; aspect-ratio: 1; margin-inline: auto; }
+/* Dither Kit charts size themselves to their box, so the box sets the height. */
+.ditherBars { width: 100%; height: 260px; }
+.ditherDonut { position: relative; width: 100%; max-width: 260px; aspect-ratio: 1; margin-inline: auto; }
+.donutCenter { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+.donutTotal { font-family: var(--font-display); font-size: var(--text-3xl); line-height: 1; }
+.donutLabel { margin-top: 4px; font-size: var(--text-xs); color: var(--text-secondary); }
 .legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--text-sm); }
 .legend li { display: flex; align-items: center; gap: 8px; transition: opacity var(--duration-fast) var(--ease-standard); }
 .legend li[data-faded] { opacity: .4; }
@@ -139,10 +248,282 @@
 .legendValue { margin-left: auto; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.outcome { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .smallLink { font-size: var(--text-sm); white-space: nowrap; }
 /* Rejected cards: equal heights, with the footer pinned to the bottom of each card. */
 .cardGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; align-items: stretch; }
 .cardGrid > * { display: flex; flex-direction: column; }
 .cardGrid > * > :last-child { flex: 1; display: flex; flex-direction: column; }
 .cardGrid > * > :last-child > :last-child { margin-top: auto; padding-top: 4px; }
+
+/* Mutation explorer */
+.mutationLayout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+/* The diff's own red and green: a warm vermilion and a leaf green. A survived mutant is light blue, with a deeper ink for text and icons. */
+.mutationLayout { --danger: #d4380d; --success: #3a7d0a; --survived: rgb(150 200 255); --survived-ink: #2f6fae; }
+:global(html.dark) .mutationLayout { --danger: #ff8257; --success: #8fd45a; --survived-ink: #a8d2ff; }
+.mutationLayout .statusPill[data-status="rejected"] { background: rgb(150 200 255 / 28%); color: var(--survived-ink); }
+@media (max-width: 960px) { .mutationLayout { grid-template-columns: 1fr; } }
+/* The task rows sit straight on the page, under their legend. */
+.mutationList { min-width: 0; }
+/* Inset by a row's border and padding, so the legend starts where the task pills do. */
+.mutationHead { display: flex; align-items: center; height: 18px; margin-bottom: 8px; padding-left: 13px; }
+.mutationKey { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-xs); color: var(--text-secondary); }
+.mutationKey .mutantSwatch:last-of-type { margin-left: 8px; }
+.mutantSwatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+/* Dither Kit's blue and light blue. The squares are dithered over a faint tint that keeps their top edge visible. */
+.mutantSwatch[data-killed="true"] { background: rgb(53 143 243); }
+.mutantCell[data-killed="true"] { background: rgb(53 143 243 / 18%); }
+.mutantSwatch[data-killed="false"] { background: var(--survived); }
+.mutantCell[data-killed="false"] { background: rgb(150 200 255 / 60%); }
+.mutationRows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mutationRow { display: grid; gap: 10px; padding: 10px 12px 12px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); transition: border-color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard); }
+.mutationRow:hover { border-color: color-mix(in srgb, var(--border-strong) 45%, var(--border)); }
+.mutationRow[data-selected] { background: color-mix(in srgb, var(--surface-muted) 45%, var(--surface)); }
+/* Task pill, title, then the count and share at the far right. */
+.mutationLabel { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: var(--text-sm); }
+.mutationTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+.mutationRow[data-selected] .mutationLabel .statusPill { background: var(--surface); }
+@media (max-width: 520px) { .mutationLabel { flex-wrap: wrap; } .mutationTitle { order: 1; flex-basis: 100%; } .mutationScoreGroup { margin-left: auto; } }
+.mutantCells { display: flex; flex-wrap: wrap; gap: 6px; }
+.mutantCell {
+  appearance: none; border: 0; padding: 0; cursor: pointer;
+  position: relative; overflow: hidden;
+  width: 30px; height: 30px; border-radius: 6px;
+  transition: transform var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+}
+.mutantCell:hover { filter: brightness(1.06); }
+/* Selected: the square lifts, glows in its own colour and gets a white dot. */
+.mutantCell[aria-pressed="true"] { box-shadow: 0 0 0 3px rgb(53 143 243 / 30%), 0 4px 10px rgb(53 143 243 / 35%); }
+.mutantCell[aria-pressed="true"][data-killed="false"] { box-shadow: 0 0 0 3px rgb(150 200 255 / 50%), 0 4px 10px rgb(150 200 255 / 60%); }
+.mutantCell[aria-pressed="true"]::after { content: ""; position: absolute; z-index: 1; top: 50%; left: 50%; width: 8px; height: 8px; translate: -50% -50%; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 30%); }
+.mutationScoreGroup { display: inline-flex; flex: none; align-items: center; gap: 6px; }
+.mutationCount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mutationPct { min-width: 3.5em; padding: 2px 8px; border-radius: 6px; font-size: var(--text-xs); font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
+.mutationPct[data-full="true"] { background: rgb(53 143 243 / 13%); color: #1d68c4; }
+.mutationPct[data-full="false"] { background: rgb(150 200 255 / 28%); color: var(--survived-ink); }
+:global(html.dark) .mutationPct[data-full="true"] { color: #8cc2ff; }
+.survivorList { display: grid; gap: 12px; margin-top: 12px; }
+.survivor { border: 1px solid var(--border); border-radius: var(--radius-control); overflow: hidden; background: var(--surface); font-size: var(--text-sm); line-height: 1.5; }
+.survivor p { margin: 0; }
+.survivorHead { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.survivorIcon { display: grid; width: 36px; height: 36px; flex: none; place-items: center; border-radius: var(--radius-control); background: rgb(150 200 255 / 24%); color: var(--survived-ink); }
+.survivorName { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.survivorName p:first-child { font-weight: 600; }
+.survivorName p + p { font-size: var(--text-xs); color: var(--text-muted); }
+.survivorVerdict { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 6px; background: #e3f9e9; color: #157f3c; font-size: var(--text-xs); font-weight: 500; white-space: nowrap; }
+/* The Accepted pill's greens. */
+:global(html.dark) .survivorVerdict { background: rgb(52 199 89 / 16%); color: #5fd980; }
+.survivorScore { display: grid; gap: 8px; padding: 12px 14px; font-variant-numeric: tabular-nums; }
+.survivorScore > p:first-child { display: flex; justify-content: space-between; gap: 12px; color: var(--text-secondary); }
+.survivorScore strong { color: var(--foreground); font-weight: 600; }
+.survivorTrack { position: relative; height: 8px; border-radius: 999px; background: var(--survived); }
+.survivorTrack > span { display: block; height: 100%; border-radius: inherit; background: rgb(53 143 243); }
+.survivorTrack > i { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--foreground); }
+.survivorNote { font-size: var(--text-xs); color: var(--text-muted); }
+.survivorButton {
+  display: flex; width: 100%; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer;
+  border: 0; border-top: 1px solid var(--border); background: var(--surface-muted); color: var(--foreground);
+  font: inherit; font-weight: 500; text-align: left;
+}
+.survivorButton > svg:last-child { margin-left: auto; transition: translate var(--duration-fast) var(--ease-standard); }
+.survivorButton:hover > svg:last-child { translate: 3px 0; }
+.survivorButton:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.miniDiff { margin: 0; border: 1px solid var(--border); border-radius: var(--radius-control); overflow: hidden; }
+.miniDiff figcaption { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface-muted); font-size: var(--text-xs); color: var(--text-secondary); overflow-wrap: anywhere; }
+.miniDiff figcaption > svg { flex: none; }
+.miniDiff pre { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.6; }
+/* The sign has its own column, so wrapped code stays clear of it. */
+.miniDiff pre span[data-sign] { display: grid; grid-template-columns: 1ch minmax(0, 1fr); gap: 10px; padding: 6px 12px; white-space: pre-wrap; word-break: break-word; }
+.miniDiff pre span[data-sign="-"] { background: color-mix(in oklab, var(--danger) 12%, transparent); box-shadow: inset 3px 0 0 var(--danger); }
+.miniDiff pre span[data-sign="+"] { background: color-mix(in oklab, var(--success) 14%, transparent); box-shadow: inset 3px 0 0 var(--success); }
+
+/* The details stay in view while the list of squares scrolls. */
+/* The top margin is the legend's height and gap, so the panel starts level with the first task row. */
+@media (min-width: 961px) { .mutationLayout .mutantPanel { position: sticky; top: 16px; margin-top: 26px; } }
+.mutantHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.mutantName { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.mutantEyebrow { font-size: var(--text-xs); color: var(--text-muted); }
+.mutantFacts { display: grid; margin: 0; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.mutantFacts > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 12px; }
+.mutantFacts > div + div { border-top: 1px solid var(--border); }
+.mutantFacts dt { display: inline-flex; align-items: center; gap: 8px; font-size: var(--text-sm); color: var(--text-secondary); }
+.mutantFacts dd { margin: 0; font-size: var(--text-sm); }
+.mutantChip { padding: 2px 8px; border-radius: 6px; background: var(--surface-muted); }
+.verdict { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: var(--radius-control); font-size: var(--text-sm); line-height: 1.5; }
+.verdict > svg { flex: none; margin-top: calc((1.5em - 16px) / 2); }
+.verdict p { margin: 0; }
+.verdict p + p { margin-top: 8px; }
+.verdict[data-killed="true"] { background: color-mix(in oklab, var(--success) 10%, transparent); }
+.verdict[data-killed="true"] > svg { color: var(--success); }
+.verdict[data-killed="false"] { background: rgb(150 200 255 / 18%); }
+.verdict[data-killed="false"] > svg { color: var(--survived-ink); }
+.mutantEmpty { display: grid; justify-items: center; gap: 10px; padding: 32px 16px; border: 1px dashed var(--border-strong); border-radius: var(--radius-control); color: var(--text-muted); text-align: center; font-size: var(--text-sm); }
+.mutantEmpty p { margin: 0; max-width: 28ch; }
+
+/* Run log */
+.logNo { color: var(--text-muted); text-align: right; text-decoration: none; font-variant-numeric: tabular-nums; user-select: none; }
+.logNo:hover { color: var(--foreground); text-decoration: underline; }
+
+/* Task page: repair history, download */
+.repairList { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.repairHead { margin: 0 0 4px; font-size: var(--text-sm); font-weight: 500; line-height: 1.35; }
+/* The repair history sits closer under its heading than other cards. */
+.card:has(> .repairList) > .sectionTitle { margin-bottom: 4px; line-height: 1.3; }
+.card:has(> .repairList) > .meta { line-height: 1.35; }
+.logQuotes { display: grid; border: 1px solid var(--border); border-radius: var(--radius-control); overflow: hidden; background: var(--surface-muted); }
+.logQuote {
+  display: grid; grid-template-columns: 4ch minmax(0, 1fr); gap: 12px; padding: 3px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.4;
+  color: var(--foreground); text-decoration: none; white-space: pre-wrap; word-break: break-word;
+}
+.logQuote + .logQuote { border-top: 1px solid var(--border); }
+.logQuote:hover { background: var(--surface); }
+.rawReason { display: block; margin-top: 8px; font-size: var(--text-xs); color: var(--text-secondary); word-break: break-word; }
+.downloadButton {
+  display: inline-flex; align-items: center; height: var(--control-height-md); padding: 0 16px;
+  border-radius: var(--radius-control); background: var(--foreground); color: var(--background);
+  font-size: var(--text-sm); font-weight: 500; text-decoration: none; white-space: nowrap;
+}
+.downloadButton:hover { opacity: .88; }
+.downloadButtonOutline { gap: 6px; height: var(--control-height-sm); padding: 0 10px; background: var(--surface); color: var(--foreground); border: 1px solid var(--border); }
+/* A title with its status and actions at the far right. They drop below a title too long to share the line. */
+.titleRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.titleRow > h1 { min-width: 0; }
+.titleActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-left: auto; }
+
+/* Overview task lists: header with count and link, full-bleed rows on hairline dividers. */
+.taskCard {
+  display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  border: 1px solid var(--border); border-radius: var(--radius-surface); background: var(--surface);
+}
+.taskCardHead {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 16px; border-bottom: 1px solid var(--border);
+}
+.taskCardTitle { margin: 0; display: flex; align-items: center; gap: 8px; font-size: var(--text-base); font-weight: 500; }
+.taskCount {
+  display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px;
+  border-radius: var(--radius-pill); background: var(--surface-muted);
+  font-size: var(--text-xs); font-weight: 500; color: var(--text-secondary); font-variant-numeric: tabular-nums;
+}
+.taskViewAll {
+  display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-sm);
+  color: var(--text-muted); text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+.taskViewAll:hover { color: var(--foreground); }
+.taskRows { list-style: none; margin: 0; padding: 0; }
+.taskRows > li + li { border-top: 1px solid var(--border); }
+.taskRow {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px;
+  padding: 12px 16px; color: inherit; text-decoration: none;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+.taskRow:hover { background: var(--surface-muted); }
+.taskRow:focus-visible { outline: 2px solid var(--focus-ring, var(--foreground)); outline-offset: -2px; }
+.taskId {
+  display: inline-grid; place-items: center; width: 34px; height: 34px;
+  border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-muted);
+  font-family: var(--font-geist-mono, ui-monospace), ui-monospace, monospace; font-size: var(--text-xs);
+  color: var(--text-secondary); font-variant-numeric: tabular-nums; font-weight: 700;
+}
+.taskText { display: grid; gap: 3px; min-width: 0; }
+.taskTitle, .taskSub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.taskTitle { font-size: var(--text-sm); font-weight: 500; }
+.taskSub { font-size: var(--text-xs); color: var(--text-muted); }
+.taskMeta { display: inline-flex; align-items: center; gap: 10px; }
+.taskStat { font-size: var(--text-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.taskStatValue { color: var(--foreground); font-weight: 500; }
+.taskStatLabel { margin-left: 4px; }
+.taskChevron {
+  color: var(--text-muted); opacity: .45;
+  transition: opacity var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
+}
+.taskRow:hover .taskChevron { opacity: 1; transform: translateX(2px); }
+.taskEmpty { padding: 16px; }
+
+/* Outcome pill: soft tint, matching icon and text. Text shades are dark enough to read on the tint. */
+.statusPill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px;
+  font-size: var(--text-sm); font-weight: 500; line-height: 1.25; white-space: nowrap;
+}
+/* A pill that is also a link: it brightens its own colour on hover. */
+.pillLink { display: inline-flex; border-radius: 8px; text-decoration: none; }
+.pillLink:hover > .statusPill { box-shadow: inset 0 0 0 1px currentColor; }
+.statusPill[data-status="task"] { background: #f2f2f2; color: #6b6b6b; }
+.statusPill[data-status="accepted"] { background: #e3f9e9; color: #157f3c; }
+.statusPill[data-status="rejected"] { background: #fdeeec; color: #c4392d; }
+:global(html.dark) .statusPill[data-status="task"] { background: rgb(255 255 255 / 9%); color: #b4b4b4; }
+:global(html.dark) .statusPill[data-status="accepted"] { background: rgb(52 199 89 / 16%); color: #5fd980; }
+:global(html.dark) .statusPill[data-status="rejected"] { background: rgb(237 106 90 / 16%); color: #ff8b7d; }
+
+/* Task page tabs: a flat bar with an underline under the open tab, in place of Arc's boxed segmented list. */
+.taskTabBar { display: flex; border-bottom: 1px solid var(--border); }
+.taskTabBar > div { border: 0; border-radius: 0; background: transparent; }
+.taskTabBar [role="tablist"] { gap: 20px; padding: 0; }
+.taskTabBar [role="tab"] { min-width: 0; min-height: 40px; padding: 0 2px; border-radius: 0; color: var(--text-secondary); }
+.taskTabBar [role="tab"]:hover, .taskTabBar [role="tab"][data-state="active"] { color: var(--foreground); }
+/* Arc's gliding highlight, flattened into the underline. */
+.taskTabBar [role="tab"] > span[aria-hidden="true"] { inset: auto 0 0; height: 2px; border: 0; border-radius: 2px 2px 0 0; background: var(--foreground); box-shadow: none; }
+/* Arc's focus outline gets cut off by the tab bar's scroll area, leaving two black lines at a tab's sides.
+   Keyboard focus thickens the underline in blue instead; Arc's outline rule is !important, so it is hidden through its variable. */
+.taskTabBar [role="tab"] { --focus-outline: transparent; }
+.taskTabBar [role="tab"]:focus-visible > span[aria-hidden="true"] { height: 3px; background: rgb(53 143 243); }
+.taskTab { display: inline-flex; align-items: center; gap: 7px; }
+/* The tabs are 40px tall around a 20px label, so this puts the labels 16px from the top, the same as from the sides. */
+.taskPage > :global(#task-files) { padding-top: 6px; }
+
+/* Patch tab toolbar */
+.patchView { display: grid; gap: 10px; min-width: 0; }
+.patchBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 6px 6px 6px 12px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); }
+.patchName { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-geist-mono, ui-monospace), ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--text-sm); font-weight: 600; }
+.patchStats { display: inline-flex; gap: 6px; font-size: var(--text-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+.patchAdded, .patchRemoved { padding: 2px 7px; border-radius: var(--radius-pill); }
+.patchAdded { color: var(--success); background: color-mix(in oklab, var(--success) 10%, var(--surface)); }
+.patchRemoved { color: var(--danger); background: color-mix(in oklab, var(--danger) 10%, var(--surface)); }
+.patchNote { display: inline-flex; align-items: center; gap: 5px; color: var(--text-muted); font-size: var(--text-xs); }
+.patchActions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+/* The layout switch matches the 32px copy button, with corners that follow its frame. */
+.patchActions [role="group"] button { display: inline-flex; align-items: center; justify-content: center; min-height: 24px; border-radius: calc(var(--radius-control) - 2px); }
+/* At line-height 1 Figtree's capitals sit just below the middle: lift the text 1px and leave the icon where it was. */
+.patchActions [role="group"] button > span:last-child { padding-bottom: 2px; line-height: 1; }
+.patchActions [role="group"] button svg { translate: 0 1px; }
+
+/* Reproduce: honesty notes */
+.notes { display: flex; flex-direction: column; }
+.noteLink { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-control); color: var(--foreground); text-decoration: none; transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard); }
+.noteLink:hover { background: var(--surface-muted); border-color: var(--border-strong); }
+.noteIcon { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: var(--radius-control); background: var(--surface-muted); color: var(--text-secondary); }
+.noteLink:hover .noteIcon { background: var(--surface); }
+.noteText { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.noteHead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.noteFile { font-family: var(--font-geist-mono, ui-monospace), ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
+.noteCount { padding: 1px 8px; border-radius: var(--radius-pill); background: var(--surface-muted); color: var(--text-secondary); font-size: var(--text-xs); white-space: nowrap; }
+.noteLink:hover .noteCount { background: var(--surface); }
+.noteArrow { flex: none; color: var(--text-muted); }
+.noteSubhead { margin: 16px 0 4px; color: var(--text-muted); font-size: var(--text-xs); font-weight: 500; }
+.noteList { list-style: none; margin: 0 0 8px; padding: 0; counter-reset: note; }
+.noteList li { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; font-size: var(--text-sm); counter-increment: note; }
+.noteList li + li { border-top: 1px solid var(--border-subtle); }
+.noteList li::before { content: counter(note); width: 14px; flex: none; color: var(--text-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.noteMore { display: inline-flex; align-items: center; gap: 6px; align-self: start; margin-top: auto; color: var(--text-secondary); font-size: var(--text-sm); text-decoration: none; }
+.noteMore:hover { color: var(--foreground); }
+
+/* One gate's description inside the accordion on the Gates page. */
+.gateDoc { display: grid; gap: 14px; max-width: 90ch; font-size: var(--text-sm); line-height: 1.55; color: var(--foreground); }
+.gateDoc p { margin: 0; }
+.gateDoc code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .86em; padding: .1em .38em; border-radius: 5px; background: color-mix(in srgb, var(--foreground) 8%, transparent); overflow-wrap: anywhere; }
+.gateLabel { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 0 0 6px; font-size: var(--text-xs); font-weight: 500; color: var(--text-muted); }
+/* The gate's one-line promise: a shield tile beside the statement, on a grey wash that fades to white. */
+.gateProves { display: flex; align-items: center; gap: 14px; padding: 12px 16px 12px 12px; border: 1px solid var(--border); border-radius: var(--radius-surface); background: linear-gradient(90deg, var(--surface-muted), var(--surface) 70%); }
+.gateProves > svg { box-sizing: border-box; flex: none; width: 40px; height: 40px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text-secondary); box-shadow: var(--shadow-resting); }
+.gateProves > div { display: grid; gap: 1px; min-width: 0; }
+.gateProves .gateLabel { margin: 0; }
+.gateProves p { font-size: var(--text-base); font-weight: 500; line-height: 1.4; text-wrap: pretty; }
+.gateChecks { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.gateChecks li { display: flex; align-items: flex-start; gap: 10px; padding: 8px 14px; }
+.gateChecks li + li { border-top: 1px solid var(--border); }
+/* Centres each tick on the first line of its text. */
+.gateChecks li > svg { flex: none; margin-top: calc((1.55em - 14px) / 2); color: var(--success); }
+.gateChecks li > span { min-width: 0; }
+.gateLimit { padding: 10px 14px; border: 1px dashed var(--border-strong); border-radius: var(--radius-control); }
+.gateSource { padding: 0 6px; border-radius: 5px; background: var(--surface-muted); }

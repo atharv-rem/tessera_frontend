@@ -16,7 +16,10 @@ export const STATIC_TWINS = [
   { path: "/dashboard/rejected", title: "Rejected", description: "Tasks that were rejected, and why" },
   { path: "/dashboard/gates", title: "Gates", description: "Each check, what it proves, and how many candidates it stopped" },
   { path: "/dashboard/variety", title: "Variety", description: "Distinctness matrix, behaviour axes and coverage plan" },
+  { path: "/dashboard/timeline", title: "Run timeline", description: "Wall time per candidate and every model call, in order" },
   { path: "/dashboard/claims", title: "Claims audit", description: "README numbers recomputed from the evidence files" },
+  { path: "/dashboard/mutations", title: "Mutation explorer", description: "Every planted bug (mutant) per accepted task, and whether the tests caught it" },
+  { path: "/dashboard/log", title: "Run log", description: "The pipeline's console output for the run, with repairs and checks" },
   { path: "/dashboard/cost", title: "Cost & models", description: "Calls, tokens and cost per model" },
   { path: "/dashboard/reproduce", title: "Reproduce", description: "How to check every accepted task yourself" },
 ] as const;

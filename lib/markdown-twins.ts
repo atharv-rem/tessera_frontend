@@ -29,6 +29,10 @@ import {
   type EvidenceNode,
   type GateKey,
 } from "@/app/dashboard/_lib/tessera";
+import { claimsBand, proofNumbers, rejectedCards, selfRepair, showcase } from "@/app/_home/home-data";
+import { logLines } from "@/app/dashboard/_lib/run-log";
+import { timeline } from "@/app/dashboard/_lib/timeline";
+import { mutationRows } from "@/app/dashboard/_lib/tessera";
 import { SITE_URL, STATIC_TWINS, mdPath } from "./dualmark";
 
 /* ------------------------------------------------------------ helpers */
@@ -98,10 +102,37 @@ function home(): string {
     });
     return `### ${p.name}${p.note ? `\n\n${p.note}.` : ""}\n\n${items.join("\n")}`;
   });
+  const repair = selfRepair();
+  const claimSet = claimsBand();
+  const show = showcase();
+  const fence = "```";
   return doc(
     "# Tessera: verified coding tasks for AI agents",
     "> Hand-written benchmarks are slow to make and leak into training data. Tessera generates fresh tasks from real repos and proves every one valid.",
     `- Dashboard: [/dashboard](/dashboard.md)\n- Source: ${tesseraRepoUrl() || "https://github.com/AthulRm18/Tessera"}`,
+    "## One run, in numbers",
+    proofNumbers()
+      .map((p) => `- **${p.prefix ?? ""}${p.decimals ? p.value.toFixed(p.decimals) : p.value}${p.suffix ?? ""}** ${p.label} ([${p.hrefLabel}](${mdPath(p.href)}))`)
+      .join("\n"),
+    "## It fixes its own mistakes",
+    `${repair.repaired} of ${repair.accepted} accepted tasks failed a check on the first try and were sent back for an automatic repair before they were accepted. Quoted from run.log:`,
+    repair.stories
+      .map(
+        (s) =>
+          `${fence}text\n${s.steps.map((x) => `${x.skipped ? `⋮ ${x.skipped} more lines\n` : ""}${x.line.n}  ${x.line.text.trim()}`).join("\n")}\n${fence}`
+      )
+      .join("\n\n"),
+    "## What we threw away",
+    "A filter that never rejects anything proves nothing.",
+    rejectedCards()
+      .map((c) => `- [${c.short}](/dashboard/tasks/${c.short}.md): ${c.title}. Stopped at ${c.reason.gate}. ${c.reason.text}`)
+      .join("\n"),
+    `## Inside one task: ${show.short}`,
+    `${show.title}. From instruction.md, the only file the agent sees:\n\n> ${show.instruction.problem}\n>\n> ${show.instruction.ac}`,
+    `A test tagged with this requirement (${show.test.file}):\n\n${fence}python\n${show.test.code}\n${fence}`,
+    `Checks: ${show.gates.map((g) => `${g.label} (${g.status.replace("_", " ")})`).join(", ")}.`,
+    "## Don't trust us, check",
+    `${claimSet.allOk ? "All" : "Not all"} ${claimSet.total} headline claims are recomputed from the evidence files when the site is built: [Claims audit](/dashboard/claims.md).`,
     "## How it works",
     ...steps,
     "### Outcome",
@@ -312,6 +343,57 @@ function cost(): string {
   );
 }
 
+function mutationsPage(): string {
+  const rows = mutationRows();
+  const killed = rows.reduce((n, r) => n + r.mutants.filter((m) => m.killed).length, 0);
+  const total = rows.reduce((n, r) => n + r.mutants.length, 0);
+  return doc(
+    "# Tessera dashboard: Mutation explorer",
+    "G6 plants small bugs (mutants) in each accepted task's reference solution and runs the feature tests against each one. A mutant is caught when the tests fail on it.",
+    `**${killed} of ${total} mutants caught** (${total ? ((killed / total) * 100).toFixed(1) : 0}%).`,
+    ...rows.map(
+      (r) =>
+        `## ${r.short}: ${r.title}\n\n${r.mutants.filter((m) => m.killed).length} of ${r.mutants.length} caught (threshold ${r.threshold}).\n\n` +
+        table(
+          ["Mutant", "Operator", "File", "Before", "After", "Result", "Return code"],
+          r.mutants.map((m) => [m.id, m.operator, m.file, `\`${m.before}\``, `\`${m.after}\``, m.killed ? "caught" : "survived", m.rc ?? ""])
+        )
+    ),
+    "_The evidence does not record line numbers or which test caught each mutant._"
+  );
+}
+
+function timelinePage(): string {
+  const t = timeline();
+  return doc(
+    "# Tessera dashboard: Run timeline",
+    `Wall time ${seconds(t.wallTimeS)}. The candidates' own times add up to ${seconds(t.taskTimeS)}; the evidence files do not break down the rest.`,
+    "## Candidates, in run order",
+    table(
+      ["#", "Task", "Outcome", "Wall time (s)", "Repairs", "Tokens", "Est. cost (USD)"],
+      t.tasks.map((c) => [c.order, `[${c.short}](/dashboard/tasks/${c.short}.md)`, c.outcomeText, c.wallTimeS, c.repairs, c.tokens, c.costUsd.toFixed(4)])
+    ),
+    "## Model calls, in order",
+    "ledger.json has no field that ties a call to a task, so the calls are one ordered sequence.",
+    table(
+      ["#", "Model", "Duration (s)", "Input tokens", "Output tokens", "Cost (USD)", "Cache hit"],
+      t.calls.map((c) => [c.order, c.model, c.durationS, c.inputTokens, c.outputTokens, c.costUsd.toFixed(6), c.cacheHit ? "yes" : "no"])
+    ),
+    t.totalsMatch
+      ? `Totals: ${t.inputTokens} input and ${t.outputTokens} output tokens, $${t.costUsd.toFixed(4)}. They match ledger.json and run_summary.json.`
+      : "**The call totals do not match ledger.json or run_summary.json.**"
+  );
+}
+
+function logPage(): string {
+  const fence = "```";
+  return doc(
+    "# Tessera dashboard: Run log",
+    "evidence/runs/batch3/run.log, the pipeline's console output. Lines the 80-column terminal wrapped are joined; each number is the line in run.log where it starts.",
+    `${fence}text\n${logLines().map((l) => `${String(l.n).padStart(4)}  ${l.text}`).join("\n")}\n${fence}`
+  );
+}
+
 function tree(nodes: EvidenceNode[], depth = 0): string {
   return nodes
     .map((n) => `${"  ".repeat(depth)}- ${n.name}${n.children ? "/\n" + tree(n.children, depth + 1) : ""}`)
@@ -401,6 +483,9 @@ const RENDER: Record<(typeof STATIC_TWINS)[number]["path"], () => string> = {
   "/dashboard/gates": gates,
   "/dashboard/variety": variety,
   "/dashboard/claims": claimsPage,
+  "/dashboard/mutations": mutationsPage,
+  "/dashboard/timeline": timelinePage,
+  "/dashboard/log": logPage,
   "/dashboard/cost": cost,
   "/dashboard/reproduce": reproduce,
 };
