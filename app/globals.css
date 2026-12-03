@@ -89,8 +89,6 @@
 }
 
 :root {
-  --line-colour: #ebebeb;
-  --border-colour: #d4d4d4;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -164,21 +162,6 @@ html.dark body {
   background: var(--background);
 }
 
-/* Fills the space on both sides of the 1340px column on wider screens.
-   Diagonal Box pattern from Opensource UI (MIT):
-   https://opensourceui.in/components/diagonal-box-pattern */
-.diagonal-box-pattern {
-  background-color: #ffffff;
-  background-image: repeating-linear-gradient(
-    45deg,
-    var(--line-colour) 0,
-    var(--line-colour) 1px,
-    transparent 0,
-    transparent 50%
-  );
-  background-size: 12px 12px;
-}
-
 /* Background of the light-grey bands on the homepage (claims, rejected tasks, pipeline). */
 :root {
   --band: #fafafa;
@@ -207,8 +190,6 @@ html.dark .home {
   --color-neutral-900: oklch(95% 0 0);
   --color-neutral-950: oklch(98.5% 0 0);
   --band: oklch(17.5% 0 0);
-  --line-colour: oklch(22% 0 0);
-  --border-colour: oklch(27.5% 0 0);
 }
 html.dark .home .keep-palette {
   --color-white: #fff;
@@ -225,21 +206,8 @@ html.dark .home .keep-palette {
   --color-neutral-900: oklch(20.5% 0 0);
   --color-neutral-950: oklch(14.5% 0 0);
 }
-html.dark .home.diagonal-box-pattern {
-  background-color: oklch(12% 0 0);
-}
-
-/* Side borders of the 1340px column, only where there is space beside it. */
-@media (min-width: 1341px) {
-  .page-column {
-    border-inline: 1px solid var(--border-colour);
-  }
-}
-
 .hero {
   container-type: inline-size;
-  max-width: 1340px;
-  margin-inline: auto;
 }
 
 /* The sky photo (dithered clouds in dark mode), unaltered, one screen tall.
@@ -311,31 +279,24 @@ html.dark .hero {
   filter: drop-shadow(0 1px 2px rgb(var(--ink-shadow) / 0.55));
 }
 
-/* The header buttons: a pane of frosted glass, lit along its top edge. */
+/* The header buttons: panes of frosted glass with no edge line; the fill and a
+   soft shadow set them off from the sky. */
 .nav-glass {
-  border-color: rgb(255 255 255 / 0.4);
-  background: linear-gradient(rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.14));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.45),
-    0 8px 24px -10px rgb(var(--ink-shadow) / 0.55);
+  background: linear-gradient(rgb(255 255 255 / 0.36), rgb(255 255 255 / 0.26));
+  box-shadow: 0 8px 24px -10px rgb(var(--ink-shadow) / 0.55);
 }
 
 .nav-glass:hover {
-  border-color: rgb(255 255 255 / 0.6);
-  background: linear-gradient(rgb(255 255 255 / 0.38), rgb(255 255 255 / 0.22));
+  background: linear-gradient(rgb(255 255 255 / 0.48), rgb(255 255 255 / 0.36));
 }
 
 html.dark .nav-glass {
-  border-color: rgb(255 255 255 / 0.18);
-  background: linear-gradient(rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.06));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.18),
-    0 8px 24px -10px rgb(0 0 0 / 0.7);
+  background: linear-gradient(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.13));
+  box-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.7);
 }
 
 html.dark .nav-glass:hover {
-  border-color: rgb(255 255 255 / 0.32);
-  background: linear-gradient(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.1));
+  background: linear-gradient(rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.21));
 }
 
 /* Colours of the repo window (app/_home/repo-window.tsx). color-scheme also
@@ -360,7 +321,13 @@ html.dark .nav-glass:hover {
   --win-hover: rgb(15 23 42 / 0.03);
   --win-selected: rgb(15 23 42 / 0.055);
   --win-focus: rgb(15 23 42 / 0.25);
-  box-shadow: 0 2px 6px rgb(9 58 99 / 0.12), 0 24px 60px -20px rgb(9 58 99 / 0.4);
+  /* A thin, faint band of glass around the window. Drawn as
+     shadows, so its corners stay concentric and the layout doesn't move. */
+  --halo: clamp(4px, 0.4cqw, 6px);
+  box-shadow:
+    0 0 0 var(--halo) rgb(255 255 255 / 0.28),
+    0 0 0 calc(var(--halo) + 1px) rgb(255 255 255 / 0.3),
+    0 24px 60px -8px rgb(9 58 99 / 0.4);
 }
 
 html.dark .repo-window {
@@ -378,7 +345,25 @@ html.dark .repo-window {
   --win-hover: rgb(255 255 255 / 0.05);
   --win-selected: rgb(255 255 255 / 0.09);
   --win-focus: rgb(255 255 255 / 0.3);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3), 0 0 60px rgb(0 0 0 / 0.35), 0 32px 80px -8px rgb(0 0 0 / 0.5);
+  box-shadow:
+    0 0 0 var(--halo) rgb(255 255 255 / 0.07),
+    0 0 0 calc(var(--halo) + 1px) rgb(255 255 255 / 0.11),
+    0 0 60px rgb(0 0 0 / 0.35),
+    0 32px 80px -8px rgb(0 0 0 / 0.5);
+}
+
+/* The frame of the task sheet (app/_home/task-explorer.tsx): the hero's sky,
+   washed lighter by day and dimmed at night. */
+.sky-frame {
+  background:
+    linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.35)),
+    url(/hero-sky.webp) center / cover;
+}
+
+html.dark .sky-frame {
+  background:
+    linear-gradient(rgb(10 10 10 / 0.25), rgb(10 10 10 / 0.25)),
+    url(/hero-clouds.webp) center / cover;
 }
 
 /* The title, then the repo window, which runs on below the fold. */
@@ -416,26 +401,59 @@ html.dark .hero-window {
   margin-bottom: calc(-1 * var(--tuck));
 }
 
-/* The pixel mascot peeks over the window's top edge, near its left corner: it
-   sits behind the window, which hides its lower part. */
-.hero-mascot {
-  /* Light blue with black eyes by day; deeper blue at night. The shadow lifts
-     it off the sky. */
+/* On load the mascot rises from behind the window. The clip moves against the
+   slide, so its lower edge stays on the window's top edge the whole way up. */
+@keyframes mascot-rise {
+  from {
+    translate: 0 100%;
+    clip-path: inset(-100% -100% calc(100% + var(--overlap)) -100%);
+  }
+  to {
+    translate: 0 0;
+    clip-path: inset(-100% -100% var(--overlap) -100%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-mascot {
+    animation: mascot-rise 0.9s cubic-bezier(0.34, 1.4, 0.64, 1) 0.6s backwards;
+  }
+}
+
+/* The mascot's colours, in the hero and holding the headline results
+   (app/_home/sections.tsx, whose arms use the body colour): light blue with
+   black eyes by day; deeper blue at night. */
+.hero-mascot,
+.proof-keeper {
   --mascot-body: #7cc6fa;
   --mascot-shade: #b5e0ff;
   --mascot-eye: #0a0a0a;
+}
+
+html.dark .hero-mascot,
+html.dark .proof-keeper {
+  --mascot-body: #1d5ef7;
+  --mascot-shade: #4d82ff;
+  --mascot-eye: #ffffff;
+}
+
+/* The pixel mascot peeks over the window's top edge, near its left corner. It
+   is drawn in front of the glass band, and clipped at the window's edge so it
+   still looks to be behind the window. */
+.hero-mascot {
+  /* The shadow lifts it off the sky. */
   filter: drop-shadow(0 2px 8px rgb(9 58 99 / 0.35));
   --size: clamp(44px, 6.5cqw, 88px);
+  --overlap: calc(var(--size) * 0.22);
   position: absolute;
-  bottom: calc(100% - var(--size) * 0.22);
+  z-index: 2;
+  bottom: calc(100% - var(--overlap));
+  clip-path: inset(-100% -100% var(--overlap) -100%);
   left: clamp(18px, 2.6cqw, 36px);
   width: var(--size);
 }
 
 html.dark .hero-mascot {
-  --mascot-body: #1d5ef7;
-  --mascot-shade: #4d82ff;
-  --mascot-eye: #ffffff;
   filter: none;
 }
 
@@ -462,6 +480,68 @@ html.dark .hero-mascot {
   }
 }
 
+/* The task sheet's contents fade in each time they change (task-explorer.tsx). */
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-fade {
+    animation: sheet-fade 0.6s ease;
+  }
+}
+
+/* The active step's line flows down it (task-explorer.tsx); --flow is how long. */
+@keyframes step-flow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* The mascot holding the results says hello when scrolled to: it pops up, then
+   reaches its arms out to the cards. */
+@keyframes keeper-hello {
+  from {
+    opacity: 0;
+    scale: 0.7;
+    translate: 0 14px;
+  }
+}
+
+@keyframes keeper-reach {
+  from {
+    clip-path: inset(40% 50% 40% 50%);
+  }
+  to {
+    clip-path: inset(-5% -8% -5% -8%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .step-flow {
+    transform-origin: top;
+    animation: step-flow var(--flow) linear;
+  }
+
+  .proof-keeper[data-wait] .keeper-body {
+    opacity: 0;
+  }
+
+  .proof-keeper[data-wait] .keeper-arms {
+    clip-path: inset(40% 50% 40% 50%);
+  }
+
+  .proof-keeper:not([data-wait]) .keeper-body {
+    animation: keeper-hello 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  }
+
+  .proof-keeper:not([data-wait]) .keeper-arms {
+    animation: keeper-reach 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.35s backwards;
+  }
+}
+
 /* Scrollbars are hidden everywhere; scrolling still works. */
 * {
   scrollbar-width: none;
@@ -469,6 +549,158 @@ html.dark .hero-mascot {
 
 *::-webkit-scrollbar {
   display: none;
+}
+
+/* A soft red light behind the upper half of the rejected task's terminal. */
+.term-glow {
+  position: absolute;
+  z-index: -1;
+  top: -8px;
+  right: -4px;
+  left: -4px;
+  height: 52%;
+  border-radius: 24px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgb(229 72 77 / 0.34), rgb(229 72 77 / 0.18) 50%, transparent);
+  filter: blur(22px);
+}
+
+html.dark .term-glow {
+  background: linear-gradient(to bottom, rgb(229 72 77 / 0.42), rgb(229 72 77 / 0.2) 50%, transparent);
+}
+
+/* The checks box lights inward from its top-left and bottom-right corners, in the
+   mascot's blue, when it is scrolled to (ProofReveal sets data-wait until then).
+   --ax and --ay are where one light sits (OrbitLight moves it), the other staying
+   opposite, and --spread how large the two are. */
+.claims-box {
+  position: relative;
+  isolation: isolate;
+  --glow: rgb(124 198 250 / 0.8);
+  --depth: clamp(40px, 5vw, 76px);
+}
+
+html.dark .claims-box {
+  --glow: rgb(29 94 247 / 0.58);
+}
+
+.claims-box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 var(--depth) 0 var(--glow),
+    inset 0 0 calc(var(--depth) / 3) 0 var(--glow),
+    inset 0 0 10px 0 var(--glow);
+  /* Keeps the light in two opposite places, fading out along each edge. */
+  mask-image:
+    radial-gradient(
+      calc(50% * var(--spread, 1)) calc(86% * var(--spread, 1)) at var(--ax, 0%) var(--ay, 0%),
+      #000 15%,
+      transparent
+    ),
+    radial-gradient(
+      calc(50% * var(--spread, 1)) calc(86% * var(--spread, 1)) at calc(100% - var(--ax, 0%))
+        calc(100% - var(--ay, 0%)),
+      #000 15%,
+      transparent
+    );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .claims-box[data-wait]::before {
+    opacity: 0;
+    box-shadow:
+      inset 0 0 0 0 var(--glow),
+      inset 0 0 0 0 var(--glow),
+      inset 0 0 0 0 var(--glow);
+  }
+
+  .claims-box:not([data-wait])::before {
+    transition:
+      opacity 0.6s ease,
+      box-shadow 1.2s cubic-bezier(0.4, 0.1, 0.2, 1);
+  }
+}
+
+/* The self-repair figure (app/_home/check-stacks-figure.tsx). It has no box:
+   its plates are filled with the section's own background, so only the lines
+   show. The --color-* values flip with the theme inside .home. */
+.check-stacks {
+  --hairline-stroke: 1px;
+  --hairline-plate: var(--color-white);
+  --hairline-lo: var(--color-neutral-300);
+  --hairline-mid: var(--color-neutral-400);
+  --hairline-edge: var(--color-neutral-500);
+  --hairline-hi: var(--color-neutral-950);
+  --cast: 0.17;
+}
+
+/* The towers' shadows. The tone flips with the theme: on the dark ground a black
+   shadow would not show, so there it is a faint pale one. */
+.dark .check-stacks {
+  --cast: 0.13;
+}
+
+/* The last shadow reaches past the drawing's frame; let it fade out, not stop at
+   an edge. The section trims it, so a narrow screen never scrolls sideways. */
+section:has(> div > .check-stacks) {
+  overflow-x: clip;
+}
+
+.check-stacks svg {
+  overflow: visible;
+}
+
+.check-stacks .casts {
+  filter: blur(1.5px);
+}
+
+.check-stacks path.cast {
+  fill: url(#check-stacks-cast);
+  stroke: none;
+}
+
+.check-stacks stop {
+  stop-color: var(--color-neutral-950);
+  stop-opacity: var(--cast);
+}
+
+.check-stacks stop:last-child {
+  stop-opacity: 0;
+}
+
+/* The headline results' drawings (app/_home/proof-art.tsx): the solids drop into
+   place one after another when first seen, and the passed ones lift in a wave
+   under the pointer. --i is a solid's turn, --step the gap between turns. */
+.proof-block {
+  transition:
+    translate 0.6s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.45s ease;
+  transition-delay: calc(var(--i) * var(--step));
+}
+
+.proof-art[data-wait] .proof-block {
+  opacity: 0;
+  translate: 0 -14px;
+  transition: none;
+}
+
+.group:hover .proof-passed {
+  translate: 0 -4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proof-block {
+    transition: none;
+  }
+
+  .group:hover .proof-passed {
+    translate: none;
+  }
 }
 
 /* "How it works" pipeline canvas. */

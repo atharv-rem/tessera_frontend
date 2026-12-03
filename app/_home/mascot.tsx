@@ -9,7 +9,7 @@ import { useEffect, useRef } from "react";
  * second, so it stays crisp.
  */
 
-/* Set per theme on .hero-mascot in globals.css. */
+/* Set per theme in globals.css, on .hero-mascot and .proof-keeper. */
 const BODY = "var(--mascot-body)";
 const SHADE = "var(--mascot-shade)"; // "H" cells
 const EYE = "var(--mascot-eye)";
@@ -59,7 +59,8 @@ function eyeCells(type: "open" | "blink" | "happy", lookX: number, lookY: number
 const cellsToRects = (cells: Cell[]) =>
   cells.map(([x, y, h]) => `<rect x="${x}" y="${y}" width="1" height="${h}" style="fill:${EYE}"/>`).join("");
 
-export function Mascot({ className }: { className?: string }) {
+/** held: it stays put, so arms drawn around it stay joined; it still blinks and looks, and smiles when first seen. */
+export function Mascot({ className, held = false }: { className?: string; held?: boolean }) {
   const svg = useRef<SVGSVGElement>(null);
   const hopUntil = useRef(0);
 
@@ -88,7 +89,7 @@ export function Mascot({ className }: { className?: string }) {
       const t = Math.floor(seconds * 10) / 10;
       const happy = now < hopUntil.current;
       let main = 0, crown = 0, ears = 0;
-      if (!still.matches) {
+      if (!still.matches && !held) {
         if (happy) {
           const hop = Math.abs(Math.sin(t * 6.5));
           main = -hop * 1.4;
@@ -110,18 +111,36 @@ export function Mascot({ className }: { className?: string }) {
       frame = requestAnimationFrame(draw);
     };
 
+    // Held, it can't hop to say hello: it smiles once its arms are out.
+    let greet = 0;
+    const seen = held
+      ? new IntersectionObserver(
+          ([entry]) => {
+            if (!entry.isIntersecting) return;
+            seen?.disconnect();
+            greet = window.setTimeout(() => {
+              hopUntil.current = performance.now() + 1800;
+            }, 900);
+          },
+          { threshold: 0.6 },
+        )
+      : null;
+    seen?.observe(root);
+
     window.addEventListener("pointermove", onPointer, { passive: true });
     frame = requestAnimationFrame(draw);
     return () => {
+      seen?.disconnect();
+      window.clearTimeout(greet);
       cancelAnimationFrame(frame);
       window.removeEventListener("pointermove", onPointer);
     };
-  }, []);
+  }, [held]);
 
   return (
     <button
       type="button"
-      aria-label="Make the Tessera mascot hop"
+      aria-label={held ? "Make the Tessera mascot smile" : "Make the Tessera mascot hop"}
       onClick={() => {
         hopUntil.current = performance.now() + 1200;
       }}

@@ -13,7 +13,7 @@ export default function HowItWorks() {
       <div className="hidden md:block">
         <PipelineFlow results={results} />
       </div>
-      <div className="page-column mx-auto w-full max-w-[1340px] md:hidden">
+      <div className="w-full md:hidden">
         <PipelineTimeline results={results} />
       </div>
     </>

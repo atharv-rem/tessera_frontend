@@ -610,9 +610,3 @@ export function packageFiles(task: string): string[] {
   const base = `samples/${task}`;
   return walk(base).map((p) => p.slice(base.length + 1));
 }
-
-/** `max_repairs` from config.yaml: how many times a failing task is sent back for repair. */
-export function maxRepairs(): number | null {
-  const m = /^\s*max_repairs:\s*(\d+)\s*$/m.exec(text("config.yaml"));
-  return m ? Number(m[1]) : null;
-}

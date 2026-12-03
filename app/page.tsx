@@ -20,7 +20,7 @@ import TypedText from "./typed-text";
 
 /* Frosted glass over the sky. Sized in em, so the buttons scale with the logo and wordmark. */
 const navButton =
-  "nav-glass flex h-[2.3em] items-center justify-center rounded-xl border text-white backdrop-blur-md transition duration-150 active:scale-[0.96] motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+  "nav-glass flex h-[2.3em] items-center justify-center rounded-xl text-white backdrop-blur-md transition duration-150 active:scale-[0.96] motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 /** Link previews: the description quotes the run's own numbers. */
 export function generateMetadata(): Metadata {
@@ -51,9 +51,9 @@ function structuredData() {
 
 export default function Home() {
   return (
-    <main className="home diagonal-box-pattern w-full">
+    <main className="home w-full">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData() }} />
-      <section className="hero keep-palette page-column relative isolate w-full bg-[#3d9ed6] text-white dark:bg-[#1c1c1c]">
+      <section className="hero keep-palette relative isolate w-full bg-[#3d9ed6] text-white dark:bg-[#1c1c1c]">
         <div aria-hidden className="hero-clouds">
           {/* One sky per theme; the CSS picks, so only the one shown is downloaded. */}
           <div style={{ "--sky": "url(/hero-sky.webp)", "--sky-dark": "url(/hero-clouds.webp)" } as CSSProperties} />

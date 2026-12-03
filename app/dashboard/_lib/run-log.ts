@@ -10,7 +10,6 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { shortId } from "./tessera";
 
 const LOG = join(process.cwd(), "data", "tessera", "evidence", "runs", "batch3", "run.log");
 const WIDTH = 80;
@@ -138,46 +137,4 @@ export function logTaskSummary(): LogTaskSummary[] {
     .map((l) => /^\s*(task_\w+): accepted=(True|False) repairs=(\d+) shape=(\S+)/.exec(l.text))
     .filter((m): m is RegExpExecArray => Boolean(m))
     .map((m) => ({ task: m[1], accepted: m[2] === "True", repairs: Number(m[3]), shape: m[4] }));
-}
-
-/* ------------------------------------------------- self-repair examples */
-
-export type RepairStory = {
-  task: string;
-  short: string;
-  /** Lines to show, in order, with a count of lines skipped before each one. */
-  steps: { line: LogLine; skipped: number }[];
-};
-
-/**
- * Accepted tasks whose first attempt failed a check and passed it after a
- * repair: the ✗ line, the repair line, the ✓ line for the same check, and the
- * ACCEPTED line, all quoted from the log.
- */
-export function repairStories(): RepairStory[] {
-  const all = logLines();
-  return logTaskSummary()
-    .filter((t) => t.accepted && t.repairs > 0)
-    .flatMap((t) => {
-      const lines = all.filter((l) => l.task === t.task);
-      const r = repairsFor(t.task)[0];
-      if (!r || !r.failure.some((f) => f.kind === "fail")) return [];
-      const at = lines.indexOf(r.line);
-      const passed = lines.slice(at + 1).find((l) => l.kind === "pass" && l.text.trim().startsWith(`✓ ${r.gate} passed`));
-      const accepted = lines.find((l) => l.kind === "accepted");
-      if (!passed || !accepted) return [];
-      const picked = [...r.failure.filter((f) => f.kind === "fail"), r.line, passed, accepted];
-      const index = (l: LogLine) => all.indexOf(l);
-      return [
-        {
-          task: t.task,
-          short: shortId(t.task),
-          steps: picked.map((line, i) => ({
-            line,
-            // Non-blank lines left out between this one and the one before it.
-            skipped: i === 0 ? 0 : all.slice(index(picked[i - 1]) + 1, index(line)).filter((l) => l.text.trim()).length,
-          })),
-        },
-      ];
-    });
 }
