@@ -418,7 +418,7 @@ export default function PipelineFlow({ results }: { results: RunResults }) {
     <section
       ref={sectionRef}
       aria-label="How Tessera builds and checks a task"
-      className="page-column relative mx-auto w-full max-w-[1340px] bg-(--band)"
+      className="relative w-full bg-(--band)"
       style={{ height: frame ? frame.h + distance : `calc(100svh + ${width}px)` }}
     >
       <div ref={frameRef} className="sticky top-0 h-svh overflow-clip">

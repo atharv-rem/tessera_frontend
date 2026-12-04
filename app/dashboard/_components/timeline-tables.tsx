@@ -67,8 +67,8 @@ const TASK_COLUMNS: DataColumn<TaskTimeRow>[] = [
     ),
   },
   { key: "status", label: "Status", icon: <CircleDotIcon />, sortable: true, width: 140, render: (_, r) => <StatusPill status={r.status} /> },
-  { key: "stoppedAt", label: "First failing gate", icon: <FilterIcon />, sortable: true, width: 220 },
-  { key: "wallTimeS", label: "Wall time (s)", icon: <TimerIcon />, numeric: false, sortable: true, width: 170 },
+  { key: "stoppedAt", label: "Failed at", icon: <FilterIcon />, sortable: true, width: 220 },
+  { key: "wallTimeS", label: "Time (s)", icon: <TimerIcon />, numeric: false, sortable: true, width: 170 },
   { key: "repairs", label: "Repairs", icon: <WrenchIcon />, numeric: false, sortable: true, width: 130 },
   { key: "tokens", label: "Tokens", icon: <CoinsIcon />, numeric: false, sortable: true, width: 130, render: count },
   { key: "costUsd", label: "Est. cost", icon: <CircleDollarSignIcon />, numeric: false, sortable: true, width: 140, render: usd },
@@ -81,8 +81,8 @@ const CALL_COLUMNS: DataColumn<CallRow>[] = [
   { key: "inputTokens", label: "Input tokens", icon: <ArrowDownToLineIcon />, numeric: false, sortable: true, width: 170, render: count },
   { key: "outputTokens", label: "Output tokens", icon: <ArrowUpFromLineIcon />, numeric: false, sortable: true, width: 180, render: count },
   { key: "costUsd", label: "Cost", icon: <CircleDollarSignIcon />, numeric: false, sortable: true, width: 120, render: usd },
-  { key: "cache", label: "Cache hit", icon: <DatabaseIcon />, sortable: true, width: 140 },
-  { key: "promptHash", label: "Prompt hash", icon: <FingerprintIcon />, width: 200, render: nowrap },
+  { key: "cache", label: "From cache", icon: <DatabaseIcon />, sortable: true, width: 140 },
+  { key: "promptHash", label: "Prompt ID", icon: <FingerprintIcon />, width: 200, render: nowrap },
 ];
 
 /** Each filter field reads one property; chips carry the option's label. */
@@ -90,12 +90,12 @@ type Filter<T> = { id: string; label: string; pick: (r: T) => string };
 
 const TASK_FILTERS: Filter<TaskTimeRow>[] = [
   { id: "status", label: "Status", pick: (r) => (r.status === "accepted" ? "Accepted" : "Rejected") },
-  { id: "gate", label: "First failing gate", pick: (r) => r.stoppedAt },
+  { id: "gate", label: "Failed at", pick: (r) => r.stoppedAt },
 ];
 
 const CALL_FILTERS: Filter<CallRow>[] = [
   { id: "model", label: "Model", pick: (r) => r.model },
-  { id: "cache", label: "Cache hit", pick: (r) => r.cache },
+  { id: "cache", label: "From cache", pick: (r) => r.cache },
 ];
 
 function FilteredTable<T extends Record<string, unknown>>({
@@ -162,7 +162,7 @@ export function TaskTimeTable({ rows }: { rows: TaskTimeRow[] }) {
       columns={TASK_COLUMNS}
       filterDefs={TASK_FILTERS}
       rowKey="task"
-      caption="Each candidate's time, tokens and cost, in run order"
+      caption="Each task's time, tokens and cost, in run order"
       itemName={{ one: "task", other: "tasks" }}
       minWidth={1170}
     />
@@ -176,7 +176,7 @@ export function CallTable({ rows }: { rows: CallRow[] }) {
       columns={CALL_COLUMNS}
       filterDefs={CALL_FILTERS}
       rowKey="order"
-      caption="Every model call in the ledger, in order"
+      caption="Every model call, in order"
       itemName={{ one: "call", other: "calls" }}
       minWidth={1320}
     />

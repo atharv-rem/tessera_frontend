@@ -37,21 +37,21 @@ export default function Variety() {
     <main className={`${styles.page} ${styles.overview}`}>
       <PageHeader
         title="Variety"
-        lede="The accepted tasks have to differ from each other: different behaviour, different code, and tests that only one solution can pass."
+        lede="The accepted tasks must be different from each other: each tests a different behaviour, changes different code, and has tests that only its own solution passes."
       />
 
       <div className={styles.split}>
-        <Section title="Distinctness">
+        <Section title="No overlap">
           <div className={styles.tableScroll} style={{ margin: 0, padding: 0 }}>
             <DitherMatrix
               label="Does each task's test suite pass with another task's solution?"
               tasks={tasks.map((row) => ({ short: shortId(row), passes: tasks.map((col) => Boolean(matrix[row][col])) }))}
             />
           </div>
-          <p className={styles.caption}>No two tasks&apos; tests pass with another task&apos;s solution.</p>
+          <p className={styles.caption}>No task&apos;s tests pass with another task&apos;s solution.</p>
         </Section>
 
-        <Section title="Behaviour axes">
+        <Section title="Behaviours covered">
           <div className={styles.chips}>
             {axes.map((a, i) => (
               <span key={a} className={styles.axisPill} data-tone={AXIS_TONES[i % AXIS_TONES.length]}>
@@ -60,13 +60,13 @@ export default function Variety() {
             ))}
           </div>
           <p className={styles.caption}>
-            {axes.length} different behaviour axes across {accepted.length} accepted tasks.
+            {axes.length} different behaviours across {accepted.length} accepted tasks.
           </p>
         </Section>
       </div>
 
-      <section aria-label="Coverage plan">
-        <h2 className={styles.sectionTitle}>Coverage plan</h2>
+      <section aria-label="Task plan">
+        <h2 className={styles.sectionTitle}>Task plan</h2>
         <CoverageTable rows={plans} />
       </section>
     </main>

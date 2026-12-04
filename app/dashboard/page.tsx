@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { dashboardMetadata } from "./_lib/page-metadata";
-import { DownloadIcon } from "lucide-react";
+import { BracesIcon, DownloadIcon } from "lucide-react";
 import { StatsBand } from "@/components/stats-band";
 import { candidates, funnel, ledger } from "./_lib/tessera";
 import { TaskListCard } from "./_components/task-list";
@@ -9,6 +9,9 @@ import { PageHeader, Section } from "./_components/page-parts";
 import styles from "./dashboard.module.css";
 
 export const metadata: Metadata = dashboardMetadata("/dashboard", "Dashboard — Tessera");
+
+/** Short names for the funnel's stages, the same as the PDF report's. */
+const STAGE: Record<string, string> = { all: "Written", pre: "Prechecks", g1g6: "Tests", harbor: "Harbor", n1: "New to Click", g7: "Solved" };
 
 export default function Overview() {
   const all = candidates();
@@ -24,12 +27,18 @@ export default function Overview() {
     <main className={`${styles.page} ${styles.overview}`}>
       <PageHeader
         title="Overview"
-        lede="One run of the Tessera pipeline: every candidate task it wrote, and the ones that survived every check."
+        lede="Every coding task Tessera wrote in one run. A task is accepted only if it passes every check."
         action={
-          <a href="/dashboard/report.json" download="tessera-report.json" className={`${styles.downloadButton} ${styles.downloadButtonOutline}`}>
-            <DownloadIcon size={14} aria-hidden="true" />
-            Download report
-          </a>
+          <>
+            <a href="/dashboard/report.json" download="tessera-report.json" className={`${styles.downloadButton} ${styles.downloadButtonOutline}`}>
+              <BracesIcon size={14} aria-hidden="true" />
+              Download JSON
+            </a>
+            <a href="/dashboard/report.pdf" download="tessera-report.pdf" className={`${styles.downloadButton} ${styles.downloadButtonSolid}`}>
+              <DownloadIcon size={14} aria-hidden="true" />
+              Download report
+            </a>
+          </>
         }
       />
 
@@ -37,25 +46,25 @@ export default function Overview() {
         label="Key numbers"
         stats={[
           { label: "Accepted", value: accepted.length, suffix: `of ${all.length}`, caption: `${rejected.length} candidates rejected` },
-          { label: "Mutants caught", value: killed, suffix: `of ${mutants}`, caption: `${((killed / mutants) * 100).toFixed(1)}% across accepted tasks` },
-          { label: "Harbor checks", value: harborOk, suffix: `of ${accepted.length}`, caption: "nop 0.0 and oracle 1.0" },
-          { label: "Blind solve", value: solved, suffix: `of ${accepted.length}`, caption: "Solved from instruction.md alone" },
+          { label: "Bugs caught", value: killed, suffix: `of ${mutants}`, caption: `${((killed / mutants) * 100).toFixed(1)}% of the bugs we planted` },
+          { label: "Harbor checks", value: harborOk, suffix: `of ${accepted.length}`, caption: "Doing nothing scores 0, the right answer scores 1" },
+          { label: "Blind solve", value: solved, suffix: `of ${accepted.length}`, caption: "Another AI solved it from the instructions alone" },
           { label: "Cost", value: Math.round(cost * 100), suffix: "¢", caption: `$${cost.toFixed(4)} estimated` },
         ]}
       />
 
       <div className={`${styles.split} ${styles.chartRow}`}>
-        <Section title="Funnel">
+        <Section title="Tasks left after each check">
           <DitherBars
-            label="Candidates left after each stage of the pipeline"
-            valueName="Candidates"
-            data={funnel().map((st) => ({ label: st.label.replace(/^Passed (\w)/, (_, c: string) => c.toUpperCase()), value: st.value }))}
+            label="Tasks left after each check"
+            valueName="Tasks"
+            data={funnel().map((st) => ({ label: STAGE[st.key] ?? st.label, value: st.value }))}
           />
         </Section>
-        <Section title="Accepted vs rejected">
+        <Section title="Outcome">
           <DitherDonut
-            label="Candidates by outcome"
-            totalLabel="Candidates"
+            label="Tasks by outcome"
+            totalLabel="Tasks"
             data={[
               { key: "accepted", label: "Accepted", value: accepted.length, color: "blue" },
               { key: "rejected", label: "Rejected", value: rejected.length, color: "lightblue" },

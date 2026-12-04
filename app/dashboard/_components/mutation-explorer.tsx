@@ -72,18 +72,18 @@ export function MutationExplorer({ rows, killed, total, survivors }: { rows: Row
       <StatsBand
         label="Mutation totals"
         stats={[
-          { label: "Kill rate", value: (killed / total) * 100, decimals: 1, suffix: "%", caption: "Across accepted tasks" },
-          { label: "Mutants caught", value: killed, suffix: `of ${total}`, caption: "The feature tests failed on them" },
-          { label: "Survived", value: total - killed, suffix: `of ${total}`, caption: "The feature tests still passed" },
+          { label: "Catch rate", value: (killed / total) * 100, decimals: 1, suffix: "%", caption: "Across accepted tasks" },
+          { label: "Bugs caught", value: killed, suffix: `of ${total}`, caption: "The tests noticed them" },
+          { label: "Missed", value: total - killed, suffix: `of ${total}`, caption: "The tests still passed" },
           { label: "Tasks tested", value: rows.length, caption: "Every accepted task" },
         ]}
       />
       <div className={styles.mutationLayout}>
-        <section className={styles.mutationList} aria-label="Mutants by task">
+        <section className={styles.mutationList} aria-label="Planted bugs by task">
           <div className={styles.mutationHead}>
             <span className={styles.mutationKey} aria-hidden>
               <span className={styles.mutantSwatch} data-killed="true" /> Caught
-              <span className={styles.mutantSwatch} data-killed="false" /> Survived
+              <span className={styles.mutantSwatch} data-killed="false" /> Missed
             </span>
           </div>
 
@@ -106,7 +106,7 @@ export function MutationExplorer({ rows, killed, total, survivors }: { rows: Row
                       </span>
                     </span>
                   </div>
-                  <div className={styles.mutantCells} role="group" aria-label={`${r.short} mutants`}>
+                  <div className={styles.mutantCells} role="group" aria-label={`${r.short} planted bugs`}>
                     {r.mutants.map((x) => {
                       const k = key(r.short, x.id);
                       return (
@@ -116,8 +116,8 @@ export function MutationExplorer({ rows, killed, total, survivors }: { rows: Row
                           className={styles.mutantCell}
                           data-killed={x.killed}
                           aria-pressed={selected === k}
-                          aria-label={`${r.short} ${x.id}: ${x.killed ? "caught" : "survived"}`}
-                          title={`${x.id}: ${x.killed ? "caught" : "survived"}`}
+                          aria-label={`${r.short} ${x.id}: ${x.killed ? "caught" : "missed"}`}
+                          title={`${x.id}: ${x.killed ? "caught" : "missed"}`}
                           onClick={() => select(k, true)}
                         >
                           <DitherFill color={x.killed ? "blue" : "lightblue"} dim={1} />
@@ -139,20 +139,20 @@ export function MutationExplorer({ rows, killed, total, survivors }: { rows: Row
                       <BugIcon size={18} aria-hidden="true" />
                     </span>
                     <div className={styles.survivorName}>
-                      <p>{survivors.length === 1 ? "One mutant survived" : `Survivor in ${s.short}`}</p>
+                      <p>{survivors.length === 1 ? "One bug was missed" : `Missed bug in ${s.short}`}</p>
                       <p>
                         <span className={styles.mono}>{s.mutant}</span> in {s.short}
                       </p>
                     </div>
                     <span className={styles.survivorVerdict}>
                       <CircleCheckIcon size={14} aria-hidden="true" />
-                      G6 passed
+                      Still passed G6
                     </span>
                   </header>
                   <div className={styles.survivorScore}>
                     <p>
                       <span>
-                        <strong>{s.caught}</strong> of {s.total} mutants caught
+                        <strong>{s.caught}</strong> of {s.total} bugs caught
                       </span>
                       <strong>{pct(s.caught, s.total)}</strong>
                     </p>
@@ -161,12 +161,12 @@ export function MutationExplorer({ rows, killed, total, survivors }: { rows: Row
                       {s.threshold != null ? <i style={{ left: `${s.threshold * 100}%` }} /> : null}
                     </div>
                     <p className={styles.survivorNote}>
-                      {s.threshold != null ? `The marker is the ${Math.round(s.threshold * 100)}% G6 requires.` : "G6 requires the configured share to be caught."}
+                      {s.threshold != null ? `The line marks the ${Math.round(s.threshold * 100)}% needed to pass G6.` : "G6 needs a set share of the bugs caught."}
                     </p>
                   </div>
                   <button type="button" className={styles.survivorButton} onClick={() => select(key(s.short, s.mutant), true)}>
                     <SearchIcon size={14} aria-hidden="true" />
-                    Inspect the surviving mutant
+                    See the missed bug
                     <ArrowRightIcon size={14} aria-hidden="true" />
                   </button>
                 </article>
@@ -179,12 +179,12 @@ export function MutationExplorer({ rows, killed, total, survivors }: { rows: Row
           <div ref={panelRef} tabIndex={-1} aria-live="polite" className={styles.stack} style={{ outline: "none" }}>
             <div className={styles.mutantHead}>
               <div className={styles.mutantName}>
-                {m ? <span className={styles.mutantEyebrow}>Mutant</span> : null}
+                {m ? <span className={styles.mutantEyebrow}>Planted bug</span> : null}
                 <h2 id="detail-title" className={`${styles.sectionTitle} ${m ? styles.mono : ""}`} style={{ margin: 0 }}>
-                  {m ? m.id : "Mutant details"}
+                  {m ? m.id : "Bug details"}
                 </h2>
               </div>
-              {m ? <StatusPill status={m.killed ? "accepted" : "rejected"} label={m.killed ? "Caught" : "Survived"} /> : null}
+              {m ? <StatusPill status={m.killed ? "accepted" : "rejected"} label={m.killed ? "Caught" : "Missed"} /> : null}
             </div>
             {m && row ? (
               <>
@@ -203,7 +203,7 @@ export function MutationExplorer({ rows, killed, total, survivors }: { rows: Row
                   <div>
                     <dt>
                       <WrenchIcon size={15} aria-hidden="true" />
-                      Operator
+                      Type of change
                     </dt>
                     <dd>
                       <span className={`${styles.mono} ${styles.mutantChip}`}>{m.operator}</span>
@@ -212,7 +212,7 @@ export function MutationExplorer({ rows, killed, total, survivors }: { rows: Row
                   <div>
                     <dt>
                       <TerminalIcon size={15} aria-hidden="true" />
-                      Test run return code
+                      Test exit code
                     </dt>
                     <dd>
                       <span className={`${styles.mono} ${styles.mutantChip}`}>{m.rc ?? "not recorded"}</span>
@@ -252,19 +252,19 @@ export function MutationExplorer({ rows, killed, total, survivors }: { rows: Row
                   <div>
                     <p>
                       {m.killed
-                        ? "The feature tests failed with this change in place, so they would catch this bug."
-                        : "The feature tests still passed with this change in place, so they would not catch this bug."}
+                        ? "With this bug in place the tests failed, so they catch it."
+                        : "With this bug in place the tests still passed, so they miss it."}
                     </p>
                     {survivor && (
                       <p>
                         {survivor.short} still passed G6: {survivor.caught} of {survivor.total} caught (
                         {pct(survivor.caught, survivor.total)}), above the{" "}
-                        {survivor.threshold != null ? `${Math.round(survivor.threshold * 100)}%` : ""} threshold.
+                        {survivor.threshold != null ? `${Math.round(survivor.threshold * 100)}%` : ""} pass mark.
                         {survivor.repairLine ? (
                           <>
                             {" "}
-                            The pipeline also sent the task back for a repair because of this survivor, and it survived the
-                            repaired tests too:{" "}
+                            Because of this bug the pipeline asked the model to improve the tests, but the new tests missed it
+                            too:{" "}
                             <Link href={`/dashboard/log#L${survivor.repairLine.n}`} className={styles.link}>
                               see run.log line {survivor.repairLine.n}
                             </Link>
@@ -279,7 +279,7 @@ export function MutationExplorer({ rows, killed, total, survivors }: { rows: Row
             ) : (
               <div className={styles.mutantEmpty}>
                 <MousePointerClickIcon size={22} aria-hidden="true" />
-                <p>Pick a square on the left to see the mutant&apos;s change and result.</p>
+                <p>Click a square on the left to see the bug and whether the tests caught it.</p>
               </div>
             )}
           </div>

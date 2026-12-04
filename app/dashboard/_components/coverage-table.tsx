@@ -26,7 +26,7 @@ const STATUS_LABEL: Record<PlanRow["status"], string> = { accepted: "Accepted", 
 const FILTERS: { id: string; label: string; pick: (r: PlanRow) => string }[] = [
   { id: "status", label: "Status", pick: (r) => STATUS_LABEL[r.status] },
   { id: "module", label: "Module", pick: (r) => r.module },
-  { id: "axis", label: "Behaviour axis", pick: (r) => r.axis },
+  { id: "axis", label: "Behaviour", pick: (r) => r.axis },
 ];
 
 const nowrap = (v: unknown) => <span className={styles.nowrap}>{String(v)}</span>;
@@ -57,10 +57,10 @@ const COLUMNS: DataColumn<PlanRow>[] = [
     width: 140,
     render: (_, r) => (r.status === "not run" ? nowrap(STATUS_LABEL[r.status]) : <StatusPill status={r.status} />),
   },
-  { key: "stoppedAt", label: "First failing gate", icon: <FilterIcon />, sortable: true, width: 220 },
+  { key: "stoppedAt", label: "Failed at", icon: <FilterIcon />, sortable: true, width: 220 },
   { key: "module", label: "Module", icon: <FileCodeIcon />, sortable: true, width: 150, render: nowrap },
-  { key: "axis", label: "Behaviour axis", icon: <TagIcon />, sortable: true, width: 250, render: nowrap },
-  { key: "partner", label: "Partner", icon: <LinkIcon />, sortable: true, width: 160, render: nowrap },
+  { key: "axis", label: "Behaviour", icon: <TagIcon />, sortable: true, width: 250, render: nowrap },
+  { key: "partner", label: "Also touches", icon: <LinkIcon />, sortable: true, width: 160, render: nowrap },
 ];
 
 export function CoverageTable({ rows }: { rows: PlanRow[] }) {
@@ -94,7 +94,7 @@ export function CoverageTable({ rows }: { rows: PlanRow[] }) {
             rows={shown}
             columns={COLUMNS}
             rowKey="id"
-            caption="Every plan the pipeline made and what became of it"
+            caption="Every task the pipeline planned, and what happened to it"
             defaultSort={{ key: "task", direction: "asc" }}
             itemName={{ one: "plan", other: "plans" }}
           />

@@ -73,7 +73,7 @@ export function CandidatesTable({ rows, variant }: Props) {
       },
       {
         id: "axis",
-        label: "Behaviour axis",
+        label: "Behaviour",
         pick: (r: CandidateRow) => r.axis,
         show: (v: string) => v,
       },
@@ -135,7 +135,7 @@ export function CandidatesTable({ rows, variant }: Props) {
           },
           {
             key: "stoppedAt",
-            label: "First failing gate",
+            label: "Failed at",
             icon: <FilterIcon />,
             sortable: true,
             width: 220,
@@ -144,28 +144,28 @@ export function CandidatesTable({ rows, variant }: Props) {
       : ([
           {
             key: "mutants",
-            label: "Mutants caught",
+            label: "Bugs caught",
             icon: <BugIcon />,
             numeric: false,
             width: 180,
           },
           {
             key: "f2p",
-            label: "F2P passed",
+            label: "Feature tests passed",
             icon: <FlaskConicalIcon />,
             numeric: false,
             width: 160,
           },
           {
             key: "harbor",
-            label: "nop / oracle",
+            label: "Harbor: empty / correct",
             icon: <ShieldCheckIcon />,
             width: 160,
             render: (v) => <span className={styles.nowrap}>{String(v)}</span>,
           },
           {
             key: "g7",
-            label: "G7",
+            label: "Blind solve",
             icon: <EyeOffIcon />,
             width: 200,
             render: (v) => <span className={styles.nowrap}>{String(v)}</span>,
@@ -183,7 +183,7 @@ export function CandidatesTable({ rows, variant }: Props) {
     },
     {
       key: "axis",
-      label: "Behaviour axis",
+      label: "Behaviour",
       icon: <TagIcon />,
       sortable: true,
       width: 230,
@@ -193,7 +193,7 @@ export function CandidatesTable({ rows, variant }: Props) {
       ? ([
           {
             key: "shape",
-            label: "Shape",
+            label: "Task shape",
             icon: <ShapesIcon />,
             sortable: true,
             width: 200,

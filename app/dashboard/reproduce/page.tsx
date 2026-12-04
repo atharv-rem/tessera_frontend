@@ -32,7 +32,7 @@ export default function Reproduce() {
       Icon: WrenchIcon,
       file: "MANUAL_STEPS.md",
       count: `${notes.manualEntries} entries`,
-      about: "Every manual step, including the archived Batch 2 task_012 test edit",
+      about: "Every step done by hand, including the task_012 test edit in Batch 2 (archived)",
       href: `${repo}/blob/main/MANUAL_STEPS.md`,
     },
     {
@@ -55,16 +55,16 @@ export default function Reproduce() {
 
       <Terminal label="One-command check" title="Terminal · bash" script={oneCommand()} />
 
-      <Section title="Verification history">
+      <Section title="Past checks">
         <Timeline
-          label="Clean-container verification runs"
+          label="Checks run from a fresh container"
           now={now}
           events={runs.map((r) => ({
             id: r.file,
             at: r.at,
             title: `${r.exitCode === 0 || r.exitCode === null ? "Verified" : "Failed"} ${r.commit ? `commit ${r.commit}` : "a checkout"}: ${r.testsPassed ?? "?"} pipeline tests passed`,
             meta: [
-              `nop ${r.nopPassed} / 5, oracle ${r.oraclePassed} / 5`,
+              `Do-nothing check ${r.nopPassed} / 5, right-answer check ${r.oraclePassed} / 5`,
               r.durationS ? formatSeconds(r.durationS) : null,
               r.timeLogged ? null : "time not logged",
               r.file,
@@ -117,7 +117,7 @@ export default function Reproduce() {
         <Section title="Evidence folder">
           <EvidenceTree paths={paths} preloadedData={preloadFileTree(evidenceTreeOptions(paths))} />
           <p className={styles.caption}>
-            evidence/ at Tessera commit <span className={styles.mono}>{tree.commit}</span>.
+            The evidence/ folder at Tessera commit <span className={styles.mono}>{tree.commit}</span>.
           </p>
         </Section>
       </div>

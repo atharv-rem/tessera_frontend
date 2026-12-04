@@ -1,434 +1,94 @@
 {
   "repo": "AthulRm18/Tessera",
-  "commit": "713a072163957eb2f4f9022345e1613bed815ce5",
+  "commit": "5f3af6c58b5d1e2b7094ae71bbcddeaa6243e9cd",
   "files": [
     {
-      "path": ".env.example",
+      "path": "factory/cli.py",
       "src": "/repo-window/0.txt"
     },
     {
-      "path": ".gitignore",
+      "path": "factory/planner.py",
       "src": "/repo-window/1.txt"
     },
     {
-      "path": "AGENTS.md",
+      "path": "factory/generator.py",
       "src": "/repo-window/2.txt"
     },
     {
-      "path": "MANUAL_STEPS.md",
+      "path": "factory/gates.py",
       "src": "/repo-window/3.txt"
     },
     {
-      "path": "PLAN.md",
+      "path": "factory/gates_advanced.py",
       "src": "/repo-window/4.txt"
     },
     {
-      "path": "README.md",
+      "path": "factory/verify.py",
       "src": "/repo-window/5.txt"
     },
     {
-      "path": "assets/brand.json",
+      "path": "factory/packager.py",
       "src": "/repo-window/6.txt"
     },
     {
-      "path": "config.yaml",
+      "path": "factory/llm.py",
       "src": "/repo-window/7.txt"
     },
     {
-      "path": "configs/click.yaml",
+      "path": "factory/schemas.py",
       "src": "/repo-window/8.txt"
     },
     {
-      "path": "docs/ARCHITECTURE.md",
+      "path": "configs/click.yaml",
       "src": "/repo-window/9.txt"
     },
     {
-      "path": "docs/DECISIONS.md",
+      "path": "samples/task_001_types_parameter_va/instruction.md",
       "src": "/repo-window/10.txt"
     },
     {
-      "path": "docs/DEMO.md",
+      "path": "samples/task_001_types_parameter_va/task.toml",
       "src": "/repo-window/11.txt"
     },
     {
-      "path": "docs/LIMITATIONS.md",
+      "path": "samples/task_001_types_parameter_va/tests/feature/test_choice_aliases.py",
       "src": "/repo-window/12.txt"
     },
     {
-      "path": "docs/MODELS.md",
+      "path": "samples/task_001_types_parameter_va/tests/fail_to_pass.json",
       "src": "/repo-window/13.txt"
     },
     {
-      "path": "docs/OPEN_QUESTIONS.md",
+      "path": "samples/task_001_types_parameter_va/tests/pass_to_pass.json",
       "src": "/repo-window/14.txt"
     },
     {
-      "path": "docs/ORGANIZER_BRIEF.md",
+      "path": "samples/task_001_types_parameter_va/tests/grade.py",
       "src": "/repo-window/15.txt"
     },
     {
-      "path": "docs/REQUIREMENTS.md",
+      "path": "samples/task_001_types_parameter_va/tests/test.sh",
       "src": "/repo-window/16.txt"
     },
     {
-      "path": "docs/SUBMISSION_CHECKLIST.md",
+      "path": "samples/task_001_types_parameter_va/solution/reference.patch",
       "src": "/repo-window/17.txt"
     },
     {
-      "path": "docs/TASK_SCHEMA.md",
+      "path": "samples/task_001_types_parameter_va/environment/Dockerfile",
       "src": "/repo-window/18.txt"
     },
     {
-      "path": "docs/TECHNICAL_EXPLANATION.md",
+      "path": "evidence/distinctness_matrix.json",
       "src": "/repo-window/19.txt"
     },
     {
-      "path": "docs/VALIDATION.md",
+      "path": "evidence/fairness_check.json",
       "src": "/repo-window/20.txt"
     },
     {
-      "path": "evidence/coverage_table.json",
-      "src": "/repo-window/21.txt"
-    },
-    {
-      "path": "evidence/distinctness_matrix.json",
-      "src": "/repo-window/22.txt"
-    },
-    {
-      "path": "evidence/task_001_types_parameter_va/task_metadata.json",
-      "src": "/repo-window/23.txt"
-    },
-    {
-      "path": "evidence/task_002_termui_custom_param/task_metadata.json",
-      "src": "/repo-window/24.txt"
-    },
-    {
-      "path": "evidence/task_003_decorators_option_inter/task_metadata.json",
-      "src": "/repo-window/25.txt"
-    },
-    {
-      "path": "evidence/task_007_globals_idempotency/task_metadata.json",
-      "src": "/repo-window/26.txt"
-    },
-    {
-      "path": "evidence/task_009_exceptions_context_or_c/task_metadata.json",
-      "src": "/repo-window/27.txt"
-    },
-    {
-      "path": "factory/__init__.py",
-      "src": "/repo-window/28.txt"
-    },
-    {
-      "path": "factory/cli.py",
-      "src": "/repo-window/29.txt"
-    },
-    {
-      "path": "factory/config.py",
-      "src": "/repo-window/30.txt"
-    },
-    {
-      "path": "factory/gates.py",
-      "src": "/repo-window/31.txt"
-    },
-    {
-      "path": "factory/gates_advanced.py",
-      "src": "/repo-window/32.txt"
-    },
-    {
-      "path": "factory/generator.py",
-      "src": "/repo-window/33.txt"
-    },
-    {
-      "path": "factory/llm.py",
-      "src": "/repo-window/34.txt"
-    },
-    {
-      "path": "factory/packager.py",
-      "src": "/repo-window/35.txt"
-    },
-    {
-      "path": "factory/planner.py",
-      "src": "/repo-window/36.txt"
-    },
-    {
-      "path": "factory/repo.py",
-      "src": "/repo-window/37.txt"
-    },
-    {
-      "path": "factory/schemas.py",
-      "src": "/repo-window/38.txt"
-    },
-    {
-      "path": "factory/ui.py",
-      "src": "/repo-window/39.txt"
-    },
-    {
-      "path": "factory/verify.py",
-      "src": "/repo-window/40.txt"
-    },
-    {
-      "path": "pyproject.toml",
-      "src": "/repo-window/41.txt"
-    },
-    {
-      "path": "samples/task_001_types_parameter_va/environment/Dockerfile",
-      "src": "/repo-window/42.txt"
-    },
-    {
-      "path": "samples/task_001_types_parameter_va/instruction.md",
-      "src": "/repo-window/43.txt"
-    },
-    {
-      "path": "samples/task_001_types_parameter_va/solution/reference.patch",
-      "src": "/repo-window/44.txt"
-    },
-    {
-      "path": "samples/task_001_types_parameter_va/solution/solve.sh",
-      "src": "/repo-window/45.txt"
-    },
-    {
-      "path": "samples/task_001_types_parameter_va/task.toml",
-      "src": "/repo-window/46.txt"
-    },
-    {
-      "path": "samples/task_001_types_parameter_va/tests/fail_to_pass.json",
-      "src": "/repo-window/47.txt"
-    },
-    {
-      "path": "samples/task_001_types_parameter_va/tests/feature/test_choice_aliases.py",
-      "src": "/repo-window/48.txt"
-    },
-    {
-      "path": "samples/task_001_types_parameter_va/tests/grade.py",
-      "src": "/repo-window/49.txt"
-    },
-    {
-      "path": "samples/task_001_types_parameter_va/tests/test.sh",
-      "src": "/repo-window/50.txt"
-    },
-    {
-      "path": "samples/task_002_termui_custom_param/environment/Dockerfile",
-      "src": "/repo-window/51.txt"
-    },
-    {
-      "path": "samples/task_002_termui_custom_param/instruction.md",
-      "src": "/repo-window/52.txt"
-    },
-    {
-      "path": "samples/task_002_termui_custom_param/solution/reference.patch",
-      "src": "/repo-window/53.txt"
-    },
-    {
-      "path": "samples/task_002_termui_custom_param/solution/solve.sh",
-      "src": "/repo-window/54.txt"
-    },
-    {
-      "path": "samples/task_002_termui_custom_param/task.toml",
-      "src": "/repo-window/55.txt"
-    },
-    {
-      "path": "samples/task_002_termui_custom_param/tests/fail_to_pass.json",
-      "src": "/repo-window/56.txt"
-    },
-    {
-      "path": "samples/task_002_termui_custom_param/tests/feature/test_prompt_invalid_attempts.py",
-      "src": "/repo-window/57.txt"
-    },
-    {
-      "path": "samples/task_002_termui_custom_param/tests/grade.py",
-      "src": "/repo-window/58.txt"
-    },
-    {
-      "path": "samples/task_002_termui_custom_param/tests/test.sh",
-      "src": "/repo-window/59.txt"
-    },
-    {
-      "path": "samples/task_003_decorators_option_inter/environment/Dockerfile",
-      "src": "/repo-window/60.txt"
-    },
-    {
-      "path": "samples/task_003_decorators_option_inter/instruction.md",
-      "src": "/repo-window/61.txt"
-    },
-    {
-      "path": "samples/task_003_decorators_option_inter/solution/reference.patch",
-      "src": "/repo-window/62.txt"
-    },
-    {
-      "path": "samples/task_003_decorators_option_inter/solution/solve.sh",
-      "src": "/repo-window/63.txt"
-    },
-    {
-      "path": "samples/task_003_decorators_option_inter/task.toml",
-      "src": "/repo-window/64.txt"
-    },
-    {
-      "path": "samples/task_003_decorators_option_inter/tests/fail_to_pass.json",
-      "src": "/repo-window/65.txt"
-    },
-    {
-      "path": "samples/task_003_decorators_option_inter/tests/feature/test_exclusive_options.py",
-      "src": "/repo-window/66.txt"
-    },
-    {
-      "path": "samples/task_003_decorators_option_inter/tests/grade.py",
-      "src": "/repo-window/67.txt"
-    },
-    {
-      "path": "samples/task_003_decorators_option_inter/tests/test.sh",
-      "src": "/repo-window/68.txt"
-    },
-    {
-      "path": "samples/task_007_globals_idempotency/environment/Dockerfile",
-      "src": "/repo-window/69.txt"
-    },
-    {
-      "path": "samples/task_007_globals_idempotency/instruction.md",
-      "src": "/repo-window/70.txt"
-    },
-    {
-      "path": "samples/task_007_globals_idempotency/solution/reference.patch",
-      "src": "/repo-window/71.txt"
-    },
-    {
-      "path": "samples/task_007_globals_idempotency/solution/solve.sh",
-      "src": "/repo-window/72.txt"
-    },
-    {
-      "path": "samples/task_007_globals_idempotency/task.toml",
-      "src": "/repo-window/73.txt"
-    },
-    {
-      "path": "samples/task_007_globals_idempotency/tests/fail_to_pass.json",
-      "src": "/repo-window/74.txt"
-    },
-    {
-      "path": "samples/task_007_globals_idempotency/tests/feature/test_context_scoped_help.py",
-      "src": "/repo-window/75.txt"
-    },
-    {
-      "path": "samples/task_007_globals_idempotency/tests/grade.py",
-      "src": "/repo-window/76.txt"
-    },
-    {
-      "path": "samples/task_007_globals_idempotency/tests/test.sh",
-      "src": "/repo-window/77.txt"
-    },
-    {
-      "path": "samples/task_009_exceptions_context_or_c/environment/Dockerfile",
-      "src": "/repo-window/78.txt"
-    },
-    {
-      "path": "samples/task_009_exceptions_context_or_c/instruction.md",
-      "src": "/repo-window/79.txt"
-    },
-    {
-      "path": "samples/task_009_exceptions_context_or_c/solution/reference.patch",
-      "src": "/repo-window/80.txt"
-    },
-    {
-      "path": "samples/task_009_exceptions_context_or_c/solution/solve.sh",
-      "src": "/repo-window/81.txt"
-    },
-    {
-      "path": "samples/task_009_exceptions_context_or_c/task.toml",
-      "src": "/repo-window/82.txt"
-    },
-    {
-      "path": "samples/task_009_exceptions_context_or_c/tests/fail_to_pass.json",
-      "src": "/repo-window/83.txt"
-    },
-    {
-      "path": "samples/task_009_exceptions_context_or_c/tests/feature/test_chained_type_errors.py",
-      "src": "/repo-window/84.txt"
-    },
-    {
-      "path": "samples/task_009_exceptions_context_or_c/tests/grade.py",
-      "src": "/repo-window/85.txt"
-    },
-    {
-      "path": "samples/task_009_exceptions_context_or_c/tests/test.sh",
-      "src": "/repo-window/86.txt"
-    },
-    {
-      "path": "scripts/clean_container_check.sh",
-      "src": "/repo-window/87.txt"
-    },
-    {
-      "path": "scripts/secret_scan.py",
-      "src": "/repo-window/88.txt"
-    },
-    {
-      "path": "tests/__init__.py",
-      "src": "/repo-window/89.txt"
-    },
-    {
-      "path": "tests/conftest.py",
-      "src": "/repo-window/90.txt"
-    },
-    {
-      "path": "tests/test_cli_ux.py",
-      "src": "/repo-window/91.txt"
-    },
-    {
-      "path": "tests/test_early_rejection.py",
-      "src": "/repo-window/92.txt"
-    },
-    {
       "path": "tests/test_gates.py",
-      "src": "/repo-window/93.txt"
-    },
-    {
-      "path": "tests/test_generator.py",
-      "src": "/repo-window/94.txt"
-    },
-    {
-      "path": "tests/test_hardening.py",
-      "src": "/repo-window/95.txt"
-    },
-    {
-      "path": "tests/test_live_env_guard.py",
-      "src": "/repo-window/96.txt"
-    },
-    {
-      "path": "tests/test_llm.py",
-      "src": "/repo-window/97.txt"
-    },
-    {
-      "path": "tests/test_packager.py",
-      "src": "/repo-window/98.txt"
-    },
-    {
-      "path": "tests/test_planner.py",
-      "src": "/repo-window/99.txt"
-    },
-    {
-      "path": "tests/test_private_api.py",
-      "src": "/repo-window/100.txt"
-    },
-    {
-      "path": "tests/test_scope_rules.py",
-      "src": "/repo-window/101.txt"
-    },
-    {
-      "path": "tests/test_scoped_context_quota.py",
-      "src": "/repo-window/102.txt"
-    },
-    {
-      "path": "tests/test_security.py",
-      "src": "/repo-window/103.txt"
-    },
-    {
-      "path": "tests/test_ui.py",
-      "src": "/repo-window/104.txt"
-    },
-    {
-      "path": "tests/test_verify.py",
-      "src": "/repo-window/105.txt"
-    },
-    {
-      "path": "tests/test_worktree_cleanup.py",
-      "src": "/repo-window/106.txt"
+      "src": "/repo-window/21.txt"
     }
   ]
 }

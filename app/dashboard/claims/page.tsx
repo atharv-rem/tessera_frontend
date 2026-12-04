@@ -9,7 +9,7 @@ import styles from "../dashboard.module.css";
 
 export const metadata: Metadata = dashboardMetadata("/dashboard/claims", "Claims audit — Tessera dashboard");
 
-const show = (v: unknown) => (v === null || v === undefined ? "Could not recompute" : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v));
+const show = (v: unknown) => (v === null || v === undefined ? "Could not check" : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v));
 
 export default function Claims() {
   const list = claims();
@@ -18,7 +18,7 @@ export default function Claims() {
     <main className={styles.page}>
       <PageHeader
         title="Claims audit"
-        lede="Every headline number in the README, recomputed from the evidence files when this site was built."
+        lede="Every headline number in the README, checked again against the raw evidence files when this site was built."
         action={bad.length ? undefined : <StatusPill status="accepted" label={`All ${list.length} claims match the files`} />}
       />
       {bad.length ? (

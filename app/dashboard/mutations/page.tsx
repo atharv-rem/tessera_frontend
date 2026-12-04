@@ -6,7 +6,7 @@ import { repairsFor } from "../_lib/run-log";
 import { mutationRows } from "../_lib/tessera";
 import styles from "../dashboard.module.css";
 
-export const metadata: Metadata = dashboardMetadata("/dashboard/mutations", "Mutation explorer — Tessera dashboard");
+export const metadata: Metadata = dashboardMetadata("/dashboard/mutations", "Planted bugs — Tessera dashboard");
 
 export default function Mutations() {
   const rows = mutationRows();
@@ -32,8 +32,8 @@ export default function Mutations() {
   return (
     <main className={`${styles.page} ${styles.overview}`}>
       <PageHeader
-        title="Mutation explorer"
-        lede="G6 plants small bugs (mutants) in each accepted task's reference solution and runs the feature tests against each one. A mutant is caught when the tests fail on it. Click any square to see the change."
+        title="Planted bugs"
+        lede="To test the tests, G6 plants small bugs (also called mutants) in each accepted task's solution, one at a time, and runs the tests. If the tests fail, the bug was caught. Click any square to see the bug."
       />
       <MutationExplorer
         rows={rows.map((r) => ({ short: r.short, title: r.title, threshold: r.threshold, mutants: r.mutants }))}

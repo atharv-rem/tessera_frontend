@@ -29,7 +29,7 @@ import {
   type EvidenceNode,
   type GateKey,
 } from "@/app/dashboard/_lib/tessera";
-import { claimsBand, proofNumbers, rejectedCards, selfRepair, showcase } from "@/app/_home/home-data";
+import { claimsBand, proofNumbers, rejectedCards, selfRepair, showcase, verifiedTasks } from "@/app/_home/home-data";
 import { logLines } from "@/app/dashboard/_lib/run-log";
 import { timeline } from "@/app/dashboard/_lib/timeline";
 import { mutationRows } from "@/app/dashboard/_lib/tessera";
@@ -115,24 +115,23 @@ function home(): string {
       .map((p) => `- **${p.prefix ?? ""}${p.decimals ? p.value.toFixed(p.decimals) : p.value}${p.suffix ?? ""}** ${p.label} ([${p.hrefLabel}](${mdPath(p.href)}))`)
       .join("\n"),
     "## It fixes its own mistakes",
-    `${repair.repaired} of ${repair.accepted} accepted tasks failed a check on the first try and were sent back for an automatic repair before they were accepted. Quoted from run.log:`,
-    repair.stories
-      .map(
-        (s) =>
-          `${fence}text\n${s.steps.map((x) => `${x.skipped ? `⋮ ${x.skipped} more lines\n` : ""}${x.line.n}  ${x.line.text.trim()}`).join("\n")}\n${fence}`
-      )
-      .join("\n\n"),
+    `${repair.repaired} of ${repair.accepted} accepted tasks were repaired automatically before acceptance. [Every repair in the run log](/dashboard/log.md).`,
     "## What we threw away",
     "A filter that never rejects anything proves nothing.",
     rejectedCards()
-      .map((c) => `- [${c.short}](/dashboard/tasks/${c.short}.md): ${c.title}. Stopped at ${c.reason.gate}. ${c.reason.text}`)
+      .map((c) => `- [${c.short}](/dashboard/tasks/${c.short}.md): ${c.title}. Stopped at ${c.reason.gate}. ${c.note}`)
       .join("\n"),
-    `## Inside one task: ${show.short}`,
+    "## Inside one verified task",
+    "What the agent sees, how its work is graded, and the proof it ships with.",
+    verifiedTasks()
+      .map((t) => `- [${t.short}](/dashboard/tasks/${t.short}.md): ${t.title}. ${t.passed} of ${t.total} checks passed.`)
+      .join("\n"),
+    `From ${show.short}:`,
     `${show.title}. From instruction.md, the only file the agent sees:\n\n> ${show.instruction.problem}\n>\n> ${show.instruction.ac}`,
     `A test tagged with this requirement (${show.test.file}):\n\n${fence}python\n${show.test.code}\n${fence}`,
     `Checks: ${show.gates.map((g) => `${g.label} (${g.status.replace("_", " ")})`).join(", ")}.`,
-    "## Don't trust us, check",
-    `${claimSet.allOk ? "All" : "Not all"} ${claimSet.total} headline claims are recomputed from the evidence files when the site is built: [Claims audit](/dashboard/claims.md).`,
+    "## Computed from evidence, not written by hand",
+    `${claimSet.matched} of ${claimSet.total} headline claims match the files: [Claims audit](/dashboard/claims.md).`,
     "## How it works",
     ...steps,
     "### Outcome",
@@ -231,7 +230,7 @@ function gates(): string {
     };
   });
   return doc(
-    "# Tessera dashboard: Gates",
+    "# Tessera dashboard: Checks",
     `Every candidate goes through these checks in order, cheapest first, and stops at the first failure. Counts are across all ${all.length} candidates.`,
     table(["Gate", "Passed", "Rejected", "Not run"], counts.map((c) => [GATE_LABEL[c.key], c.passed, c.failed, c.notRun])),
     "## Each gate",
@@ -348,7 +347,7 @@ function mutationsPage(): string {
   const killed = rows.reduce((n, r) => n + r.mutants.filter((m) => m.killed).length, 0);
   const total = rows.reduce((n, r) => n + r.mutants.length, 0);
   return doc(
-    "# Tessera dashboard: Mutation explorer",
+    "# Tessera dashboard: Planted bugs",
     "G6 plants small bugs (mutants) in each accepted task's reference solution and runs the feature tests against each one. A mutant is caught when the tests fail on it.",
     `**${killed} of ${total} mutants caught** (${total ? ((killed / total) * 100).toFixed(1) : 0}%).`,
     ...rows.map(

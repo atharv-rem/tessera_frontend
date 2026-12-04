@@ -7,8 +7,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { claims } from "@/app/dashboard/_lib/claims";
 import { plainReason } from "@/app/dashboard/_lib/reasons";
-import { logTaskSummary, repairStories } from "@/app/dashboard/_lib/run-log";
-import { candidates, ledger, oneCommand, runMeta, taskDetail, tesseraRepoUrl } from "@/app/dashboard/_lib/tessera";
+import { logLines, logTaskSummary, repairsFor } from "@/app/dashboard/_lib/run-log";
+import { candidates, ledger, oneCommand, runMeta, shortId, taskDetail, tesseraRepoUrl } from "@/app/dashboard/_lib/tessera";
 
 /** The task and requirement the "Inside one task" section features. */
 const SHOWCASE = { task: "task_003", ac: "AC2" } as const;
@@ -47,8 +47,6 @@ export type Headline = {
   eyebrow: string;
   value: number;
   of: number;
-  /** Small note beside the eyebrow. Defaults to the percentage. */
-  tag?: string;
   label: string;
   href: string;
   tiles: Tile[];
@@ -75,7 +73,6 @@ export function metricsBoard() {
       eyebrow: "Accepted",
       value: accepted.length,
       of: all.length,
-      tag: `${all.length - accepted.length} rejected`,
       label: `candidate tasks passed every check. The other ${all.length - accepted.length} were thrown away automatically.`,
       href: "/dashboard/candidates",
       tiles: all.map((c) => ({ ok: c.status === "accepted", title: `${c.short} · ${c.title} · ${c.status}` })),
@@ -138,15 +135,152 @@ export function selfRepair() {
   return {
     repaired: accepted.filter((t) => t.repairs > 0).length,
     accepted: accepted.length,
-    stories: repairStories().slice(0, 2),
+    // For the figure: each accepted task and the check (G1 = 0) that first sent it back, or -1.
+    tasks: accepted.map((t): [string, number] => {
+      const gate = /^G(\d)$/.exec(repairsFor(t.task)[0]?.gate ?? "")?.[1];
+      return [shortId(t.task).replace("task_", ""), gate ? Number(gate) - 1 : -1];
+    }),
   };
+}
+
+/** Longer log lines are cut here, to keep each to one line on a wide screen. */
+const LOG_CUT = 100;
+
+/** How many run.log lines the rejection card shows. */
+const LOG_LINES = 10;
+
+/**
+ * What run.log recorded on the way to a rejection, in file order, blank lines
+ * left out. Repairs, their notes and the failures are kept first (the last six);
+ * the lines nearest the rejection fill the rest.
+ */
+function rejectionLog(task: string) {
+  const all = logLines().filter((l) => l.task === task);
+  const end = all.findIndex((l) => l.kind === "rejected");
+  if (end < 0) throw new Error(`Homepage: run.log has no rejection line for ${task}`);
+  const lines = all.slice(0, end + 1).filter((l) => l.text.trim());
+  /* the heading of the check that was running when it stopped */
+  const heading = lines.filter((l) => /^(G\d|Harbor Official)/.test(l.text)).at(-1);
+  const story = lines
+    .filter(
+      (l) =>
+        l === heading ||
+        l.kind === "repair" ||
+        l.kind === "fail" ||
+        l.kind === "rejected" ||
+        /^\s*(Edit synthesis note|G7 attempt|G7 inconclusive|harbor nop)/.test(l.text),
+    )
+    .slice(-6);
+  const rest = lines.filter((l) => !story.includes(l)).slice(-(LOG_LINES - story.length));
+  return [...story, ...rest]
+    .sort((x, y) => x.n - y.n)
+    .map((l) => ({ n: l.n, text: l.text.length > LOG_CUT ? `${l.text.slice(0, LOG_CUT).trimEnd()} …` : l.text, extra: rest.includes(l) }));
+}
+
+/* Some task titles are in Title Case; the list reads them all in sentence case. */
+function sentenceCase(title: string) {
+  const words = title.split(" ");
+  const capital = /^[A-Z][a-z]+$/;
+  if (words.filter((w) => capital.test(w)).length <= words.length / 2) return title;
+  return words.map((w, i) => (i && capital.test(w) ? w.toLowerCase() : w)).join(" ");
 }
 
 export function rejectedCards() {
   return candidates()
     .filter((c) => c.status === "rejected")
-    .map((c) => ({ short: c.short, title: c.title, reason: plainReason(c)! }));
+    .map((c) => {
+      const reason = plainReason(c)!;
+      const repairs = repairsFor(c.id);
+      const g5 = c.gates.find((g) => g.key === "G5")?.record as { uncovered_criteria?: string[] } | undefined;
+      /* Repairs made for an earlier check must not read as attempts at the one that stopped it. */
+      const shapeFirst = c.firstFailingGate === "G5" && repairs.length > 0 && repairs.every((r) => r.gate === "Precheck_shape");
+      const note = shapeFirst && g5?.uncovered_criteria?.length
+        ? `Its ${repairs.length} repairs fixed the shape check, but requirement ${g5.uncovered_criteria.join(", ")} still had no test.`
+        : reason.brief;
+      return { short: c.short, title: sentenceCase(c.title), reason, note, repairs: c.repairs, log: rejectionLog(c.id) };
+    });
 }
+
+export type Check = { label: string; status: "passed" | "failed" | "not_run"; detail: string };
+export type CheckGroup = { title: string; summary: string; passed: number; checks: Check[] };
+
+type Facts = {
+  added_executable_lines?: number;
+  actual_files_changed?: string[];
+  task_shape?: string;
+  violations?: string[];
+  evidence?: unknown;
+  total?: number;
+  n_failed?: number;
+  runs?: number;
+  suite_after?: { n_passed?: number };
+};
+
+/** Every accepted task: its files, and its checks in four groups with what each one recorded. */
+export function verifiedTasks() {
+  return candidates()
+    .filter((c) => c.status === "accepted")
+    .map((c) => {
+      const t = taskDetail(c.short);
+      if (!t?.instruction || !t.patch || !t.tests.length) throw new Error(`Homepage: ${c.short} is missing a file`);
+      const record = (key: string) => (c.gates.find((g) => g.key === key)?.record ?? {}) as Facts;
+      const g5 = record("G5").evidence as { covered_acs?: string[]; total_acs?: number; test_count?: number } | undefined;
+      const solve = record("G7_solver").evidence as { grading?: { solver_model?: string } } | undefined;
+      const solver = solve?.grading?.solver_model ?? "separate model";
+      const attempts = c.g7?.attempts ?? 0;
+      const solved = c.g7?.reward !== 1 ? "not solved" : attempts === 1 ? "solved 1st try" : `solved on try ${attempts}`;
+      const clean = (key: string) => (record(key).violations?.length ? record(key).violations!.join("; ") : "no violations");
+      const words = (key: string) => (typeof record(key).evidence === "string" ? (record(key).evidence as string) : "");
+      const files = record("Precheck_shape").actual_files_changed?.length ?? c.filesChanged.length;
+      const stillPass = record("G3").suite_after?.n_passed ?? c.g7?.p2pTotal ?? 0;
+      const base = record("Precheck_base_ratio");
+
+      const detail: Record<string, string> = {
+        Precheck_patch: `${record("Precheck_patch").added_executable_lines} executable lines under src/`,
+        Precheck_shape: `${files} source file${files === 1 ? "" : "s"} · ${c.shape}`,
+        Precheck_hygiene: clean("Precheck_hygiene"),
+        Precheck_interface: clean("Precheck_interface"),
+        G1: words("G1"),
+        Precheck_base_ratio: `${base.n_failed} of ${base.total} feature tests fail without the patch`,
+        G5: `${g5?.covered_acs?.length} of ${g5?.total_acs} requirements covered by ${g5?.test_count} tests`,
+        G2: words("G2"),
+        G3: `${stillPass.toLocaleString("en-US")} existing Click tests still pass`,
+        G4: `${record("G4").runs} identical runs`,
+        G6: `${c.mutants?.killed} of ${c.mutants?.total} planted bugs caught`,
+        Harbor_official: `no answer ${c.harbor?.nop?.toFixed(1)}, reference answer ${c.harbor?.oracle?.toFixed(1)}`,
+        N1_upstream_novelty: "feature tests fail on upstream Click",
+        G7_solver: `${c.g7?.f2pPassed}/${c.g7?.f2pTotal} feature tests pass, ${c.g7?.regressions} regressions`,
+      };
+      const group = (title: string, summary: string, keys: string[]): CheckGroup => {
+        const checks = c.gates.filter((g) => keys.includes(g.key)).map((g) => ({ label: g.label, status: g.status, detail: detail[g.key] }));
+        return { title, summary, checks, passed: checks.filter((k) => k.status === "passed").length };
+      };
+
+      return {
+        short: c.short,
+        title: c.title,
+        instruction: t.instruction.markdown,
+        tests: t.tests,
+        patch: t.patch,
+        added: t.patch.split("\n").filter((l) => l.startsWith("+") && !l.startsWith("+++")).length,
+        passed: c.gates.filter((g) => g.status === "passed").length,
+        total: c.gates.length,
+        groups: [
+          group("Prechecks & Hygiene", "Patch, shape, test hygiene and interface", ["Precheck_patch", "Precheck_shape", "Precheck_hygiene", "Precheck_interface"]),
+          group("Apply, Coverage & Regressions", `G1–G5 · ${stillPass.toLocaleString("en-US")} Click tests`, ["G1", "Precheck_base_ratio", "G5", "G2", "G3", "G4"]),
+          group(
+            "Container & Novelty",
+            `G6 ${c.mutants?.killed}/${c.mutants?.total} · Harbor ${c.harbor?.nop?.toFixed(1)}→${c.harbor?.oracle?.toFixed(1)} · N1`,
+            ["G6", "Harbor_official", "N1_upstream_novelty"],
+          ),
+          group("Blind Solver", `${solver} · ${solved}`, ["G7_solver"]),
+        ],
+      };
+    });
+}
+
+/** The task the section opens on. */
+export const featuredTask: string = SHOWCASE.task;
 
 export function showcase() {
   const t = taskDetail(SHOWCASE.task);
@@ -184,13 +318,25 @@ export function showcase() {
   };
 }
 
+/** The claims the homepage lists: a short name for each, and the field in validation_report.json it comes from. */
+const SHOWN_CLAIMS = [
+  { id: "mutants", label: "Planted bugs caught", field: "gates.G6.evidence.outcomes[].killed" },
+  { id: "g7", label: "Solved blind, first try", field: "gates.G7_solver.evidence.grading.reward" },
+  { id: "regressions", label: "Existing tests still pass", field: "gates.G7_solver.evidence.grading.pass_to_pass_total" },
+];
+
 export function claimsBand() {
   const list = claims();
-  const pick = ["mutants", "g7", "regressions", "repaired"];
+  const show = (v: unknown) => (v == null ? "could not recompute" : String(v).replace(/\d{4,}/g, (n) => Number(n).toLocaleString("en-US")));
   return {
     total: list.length,
+    matched: list.filter((c) => c.ok).length,
     allOk: list.every((c) => c.ok),
-    examples: pick.map((id) => list.find((c) => c.id === id)!).filter(Boolean),
+    rows: SHOWN_CLAIMS.map((row) => {
+      const claim = list.find((c) => c.id === row.id);
+      if (!claim) throw new Error(`Homepage: no claim "${row.id}"`);
+      return { ...row, ok: claim.ok, stated: show(claim.stated), found: show(claim.recomputed) };
+    }),
   };
 }
 

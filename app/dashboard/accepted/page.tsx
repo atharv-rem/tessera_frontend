@@ -14,7 +14,7 @@ export default function Accepted() {
     <main className={styles.page}>
       <PageHeader
         title="Accepted"
-        lede={`The ${accepted.length} tasks that passed every check. Each one ships as a Harbor package in samples/.`}
+        lede={`The ${accepted.length} tasks that passed every check. Each one can be downloaded as a ready-to-run Harbor package.`}
       />
       <CandidatesTable rows={accepted.map(toRow)} variant="accepted" />
     </main>
