@@ -8,8 +8,13 @@ export const HIDE_SCROLLBARS = `
   ::-webkit-scrollbar { display: none !important; }
 `;
 
-/** The repo files the hero window shows, saved by scripts/sync-repo-window.mjs. */
-export const repoFiles: Record<string, string> = Object.fromEntries(manifest.files.map((f) => [f.path, f.src]));
+/**
+ * The repo files the hero window shows, saved by scripts/sync-repo-window.mjs.
+ * They are named by number and cached by browsers (next.config.ts), so the URL
+ * carries the commit they came from.
+ */
+const VERSION = manifest.commit.slice(0, 8);
+export const repoFiles: Record<string, string> = Object.fromEntries(manifest.files.map((f) => [f.path, `${f.src}?v=${VERSION}`]));
 
 const ORDER = manifest.files.map((f) => f.path);
 /** A file's place in the manifest; a folder's is that of its first file. */

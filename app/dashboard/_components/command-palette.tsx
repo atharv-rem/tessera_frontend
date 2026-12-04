@@ -9,11 +9,11 @@ export const openPalette = () => window.dispatchEvent(new CustomEvent("tessera:p
 export const openShortcuts = () => window.dispatchEvent(new CustomEvent("tessera:shortcuts"));
 
 // The dialogs (Radix Dialog, the search UI) and the search index are loaded
-// when the browser is idle, or on first open, not with the page.
+// when the search button is hovered or focused, or on first open, not with the page.
 const importDialogs = () => import("./palette-dialogs");
 const PaletteDialogs = dynamic(importDialogs, { ssr: false });
 
-function warmUp() {
+export function warmUpPalette() {
   importDialogs()
     .then((m) => m.loadSearchIndex())
     .catch(() => {}); // retried on open
@@ -39,23 +39,10 @@ export function CommandPalette({ taskOrder }: { taskOrder: string[] }) {
   const [wanted, setWanted] = useState(false);
   if ((open || help) && !wanted) setWanted(true);
 
-  useEffect(() => {
-    if (typeof requestIdleCallback === "function") {
-      const id = requestIdleCallback(warmUp, { timeout: 4000 });
-      return () => cancelIdleCallback(id);
-    }
-    const id = setTimeout(warmUp, 2000);
-    return () => clearTimeout(id);
-  }, []);
-
-  // On a task page, prefetch the tasks j and k go to.
+  // The tasks j and k go to from a task page.
   const at = taskOrder.indexOf(taskOf(pathname) ?? "");
   const prev = at >= 0 ? taskOrder[at - 1] : undefined;
   const next = at >= 0 ? taskOrder[at + 1] : undefined;
-  useEffect(() => {
-    if (prev) router.prefetch(`/dashboard/tasks/${prev}`);
-    if (next) router.prefetch(`/dashboard/tasks/${next}`);
-  }, [prev, next, router]);
 
   // Keyboard shortcuts for the whole dashboard.
   useEffect(() => {

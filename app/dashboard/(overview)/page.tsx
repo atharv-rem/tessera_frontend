@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { dashboardMetadata } from "./_lib/page-metadata";
+import { dashboardMetadata } from "../_lib/page-metadata";
 import { BracesIcon, DownloadIcon } from "lucide-react";
 import { StatsBand } from "@/components/stats-band";
-import { candidates, funnel, ledger } from "./_lib/tessera";
-import { TaskListCard } from "./_components/task-list";
-import { DitherBars, DitherDonut } from "./_components/dither-charts";
-import { PageHeader, Section } from "./_components/page-parts";
-import styles from "./dashboard.module.css";
+import { candidates, funnel, ledger } from "../_lib/tessera";
+import { TaskListCard } from "../_components/task-list";
+import { DitherBars, DitherDonut } from "../_components/dither-charts";
+import { PageHeader, Section } from "../_components/page-parts";
+import styles from "../dashboard.module.css";
 
 export const metadata: Metadata = dashboardMetadata("/dashboard", "Dashboard — Tessera");
 

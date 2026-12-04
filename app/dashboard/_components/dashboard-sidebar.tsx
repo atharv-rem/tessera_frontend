@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CommandIcon, HouseIcon, KeyboardIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, SearchIcon, XIcon } from "lucide-react";
-import { openPalette, openShortcuts } from "./command-palette";
+import { openPalette, openShortcuts, warmUpPalette } from "./command-palette";
 import { ThemeToggle } from "./theme";
 import {
   Sidebar,
@@ -67,6 +67,7 @@ export function DashboardSidebar({ counts, claimsOk, taskSections }: Props) {
                 {/* logo.svg is near-white; brightness-0 renders it black, except in dark mode. */}
                 <Image
                   src="/logo.svg"
+                  loading="eager"
                   alt=""
                   width={34}
                   height={37}
@@ -106,7 +107,7 @@ export function DashboardSidebar({ counts, claimsOk, taskSections }: Props) {
         <SidebarGroup className="py-1">
           <SidebarMenu className="gap-0.5">
             <SidebarMenuItem>
-              <SidebarMenuButton tooltip="Search (⌘K)" onClick={() => { closeDrawer(); openPalette(); }}>
+              <SidebarMenuButton tooltip="Search (⌘K)" onPointerEnter={warmUpPalette} onFocus={warmUpPalette} onClick={() => { closeDrawer(); openPalette(); }}>
                 <SearchIcon />
                 <span>Search</span>
                 {/* The ⌘ is drawn as an icon: the font glyph differs in size and baseline from the K. */}

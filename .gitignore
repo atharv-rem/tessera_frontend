@@ -42,3 +42,7 @@ next-env.d.ts
 
 # task package zips, built from data/tessera/samples by scripts/build-packages.mjs
 /public/packages/
+
+# agent skills (local only)
+/.claude/skills/
+/skills-lock.json

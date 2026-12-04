@@ -2,6 +2,19 @@ import type { NextConfig } from "next";
 import { withDualmark } from "@dualmark/nextjs";
 import { SITE_URL } from "./lib/dualmark";
 
+/** Files in public/ that pages load. Their names stay the same across deploys. */
+const CACHED_PUBLIC = [
+  "/figures/:path*",
+  "/repo-window/:path*",
+  "/hero-sky.webp",
+  "/hero-sky-portrait.webp",
+  "/hero-clouds.webp",
+  "/hero-clouds-portrait.webp",
+  "/logo.svg",
+  "/icon-192.png",
+  "/icon-512.png",
+];
+
 const nextConfig: NextConfig = {
   // Memoizes components and hooks at build time, so client components (the
   // sortable tables, filters, charts) skip re-renders whose inputs didn't change.
@@ -18,6 +31,14 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  // Next serves public/ with max-age=0, so browsers ask again on every use. A day
+  // fresh, then a week of using the old copy while the new one is fetched. Not in
+  // dev, where an edited file has to show at once.
+  async headers() {
+    if (process.env.NODE_ENV !== "production") return [];
+    const value = "public, max-age=86400, stale-while-revalidate=604800";
+    return CACHED_PUBLIC.map((source) => ({ source, headers: [{ key: "Cache-Control", value }] }));
+  },
   turbopack: {
     // Pins the project root: a package-lock.json in a parent folder otherwise
     // makes Turbopack warn on every build.

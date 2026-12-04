@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { claims } from "@/app/dashboard/_lib/claims";
 import { plainReason } from "@/app/dashboard/_lib/reasons";
 import { logLines, logTaskSummary, repairsFor } from "@/app/dashboard/_lib/run-log";
-import { candidates, ledger, oneCommand, runMeta, shortId, taskDetail, tesseraRepoUrl } from "@/app/dashboard/_lib/tessera";
+import { candidates, ledger, runMeta, shortId, taskDetail, tesseraRepoUrl } from "@/app/dashboard/_lib/tessera";
 
 /** The task and requirement the "Inside one task" section features. */
 const SHOWCASE = { task: "task_003", ac: "AC2" } as const;
@@ -30,10 +30,10 @@ export function proofNumbers(): Proof[] {
   const cost = ledger().total_cost_usd;
   const wall = runMeta().wallTimeS;
   return [
-    { value: accepted.length, suffix: nb(` / ${all.length}`), label: "candidate tasks accepted", href: "/dashboard/candidates", hrefLabel: "See every candidate" },
-    { value: killed, suffix: nb(` / ${mutants}`), label: "planted bugs caught by the tests", href: "/dashboard/mutations", hrefLabel: "Open the mutation explorer" },
-    { value: harborOk, suffix: nb(` / ${accepted.length}`), label: "pass Harbor: nop 0.0, oracle 1.0", href: "/dashboard/reproduce", hrefLabel: "Check it yourself" },
-    { value: solved, suffix: nb(` / ${accepted.length}`), label: "solved blind on the first try", href: "/dashboard/accepted", hrefLabel: "See the accepted tasks" },
+    { value: accepted.length, suffix: nb(` of ${all.length}`), label: "candidate tasks accepted", href: "/dashboard/candidates", hrefLabel: "See every candidate" },
+    { value: killed, suffix: nb(` of ${mutants}`), label: "planted bugs caught by the tests", href: "/dashboard/mutations", hrefLabel: "Open the mutation explorer" },
+    { value: harborOk, suffix: nb(` of ${accepted.length}`), label: "pass Harbor: nop 0.0, oracle 1.0", href: "/dashboard/reproduce", hrefLabel: "Check it yourself" },
+    { value: solved, suffix: nb(` of ${accepted.length}`), label: "solved blind on the first try", href: "/dashboard/accepted", hrefLabel: "See the accepted tasks" },
     { value: Number(cost.toFixed(2)), prefix: "$", decimals: 2, label: `for the whole run (est. $${cost.toFixed(4)})`, href: "/dashboard/cost", hrefLabel: "See cost by model" },
     { value: Math.floor(wall / 60), suffix: nb(` min ${Math.round(wall % 60)} s`), label: "wall time, start to finish", href: "/dashboard/timeline", hrefLabel: "See the run timeline" },
   ];
@@ -119,9 +119,9 @@ export function metricsBoard() {
   const supporting = [
     { value: `$${cost.toFixed(2)}`, label: "model cost for the whole run", href: "/dashboard/cost" },
     { value: `${Math.floor(wall / 60)}m ${Math.round(wall % 60)}s`, label: "wall time, start to finish", href: "/dashboard/timeline" },
-    { value: `${repair.repaired} / ${repair.accepted}`, label: "accepted tasks repaired themselves", href: "/dashboard/log?filter=repairs" },
+    { value: `${repair.repaired} of ${repair.accepted}`, label: "accepted tasks repaired themselves", href: "/dashboard/log?filter=repairs" },
     {
-      value: `${claimList.filter((c) => c.ok).length} / ${claimList.length}`,
+      value: `${claimList.filter((c) => c.ok).length} of ${claimList.length}`,
       label: "headline claims match the evidence",
       href: "/dashboard/claims",
     },
@@ -344,5 +344,5 @@ export function closing() {
   const license = /^license\s*=\s*\{\s*text\s*=\s*"([^"]+)"/m.exec(read("pyproject.toml"))?.[1] ?? null;
   // "<b>Innodata Frontier AI Hackathon 2026 · Track 1</b>" in the README header.
   const event = /<b>([^<]*Hackathon[^<]*)<\/b>/.exec(read("README.md"))?.[1] ?? null;
-  return { command: oneCommand(), repo: tesseraRepoUrl(), license, event };
+  return { repo: tesseraRepoUrl(), license, event };
 }

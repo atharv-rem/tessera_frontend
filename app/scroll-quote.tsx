@@ -1,20 +1,21 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 
-/* The words light up while the quote climbs the screen: from when the top of
-   its section is START of the way down until it has risen SPAN screens more. */
-const START = 0.85;
-const SPAN = 0.5;
+/* The sentences light up from when the top of the section is START of the way
+   down the screen until HOLD screens before the quote unpins, so the whole of it
+   is read lit before the page moves on. */
+const START = 0.35;
+const HOLD = 0.25;
 
 /**
- * A quote that highlights one word at a time as the reader scrolls past it.
- * Scroll position is written to a single CSS variable, so scrolling never
- * re-renders React.
+ * A full-screen quote that stays pinned while the page scrolls and highlights
+ * one sentence at a time. Scroll position is written to a single CSS variable,
+ * so scrolling never re-renders React.
  */
 export default function ScrollQuote({ text }: { text: string }) {
   const sectionRef = useRef<HTMLElement>(null);
-  const words = text.split(" ");
+  const sentences = text.match(/[^.!?]+[.!?]*/g)?.map((s) => s.trim()) ?? [text];
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -25,7 +26,9 @@ export default function ScrollQuote({ text }: { text: string }) {
       frame = 0;
       const rect = section.getBoundingClientRect();
       const vh = window.innerHeight;
-      const progress = (START * vh - rect.top) / (SPAN * vh);
+      // The section is taller than the screen by the distance the quote stays pinned.
+      const distance = START * vh + rect.height - vh - HOLD * vh;
+      const progress = (START * vh - rect.top) / distance;
       section.style.setProperty(
         "--progress",
         String(Math.min(1, Math.max(0, progress))),
@@ -64,23 +67,25 @@ export default function ScrollQuote({ text }: { text: string }) {
   return (
     <section
       ref={sectionRef}
-      className="w-full border-b border-neutral-200 bg-white px-6 py-20 sm:py-28"
+      // One screen, plus 60% of a screen of scrolling for each sentence. z-10 covers the foot of the hero's window.
+      className="relative z-10 h-[var(--height)] w-full border-b border-neutral-200 bg-white motion-reduce:h-auto"
+      style={{ "--height": `${100 + sentences.length * 60}svh` } as CSSProperties}
     >
-      <div className="flex justify-center">
+      <div className="sticky top-0 flex h-svh items-center justify-center px-6 motion-reduce:static">
         <blockquote className="max-w-5xl text-center font-display text-[clamp(1.75rem,4.2vw,3.75rem)] leading-[1.08] tracking-[-0.01em] text-neutral-700">
           <p>
-            {words.map((word, index) => (
+            {sentences.map((sentence, index) => (
               <span key={index}>
-                {/* Fades from faint to full as --progress passes this word. */}
+                {/* Each sentence has an equal share of the scroll, and is fully lit halfway through it. */}
                 <span
-                  className="transition-opacity duration-100 ease-linear motion-reduce:opacity-100!"
+                  className="transition-opacity duration-150 ease-linear motion-reduce:opacity-100!"
                   style={{
-                    opacity: `clamp(0.15, calc(var(--progress, 0) * ${words.length} - ${index}), 1)`,
+                    opacity: `clamp(0.15, calc((var(--progress, 0) * ${sentences.length} - ${index}) * 2), 1)`,
                   }}
                 >
                   {index === 0 ? "“" : ""}
-                  {word}
-                  {index === words.length - 1 ? "”" : ""}
+                  {sentence}
+                  {index === sentences.length - 1 ? "”" : ""}
                 </span>{" "}
               </span>
             ))}

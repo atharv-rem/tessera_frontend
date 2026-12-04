@@ -178,8 +178,11 @@
 
 /* Doubled class: it has to outrank the padding in Arc's own .alert. */
 .compactAlert.compactAlert { gap: 6px; padding: var(--space-2) var(--space-3); }
-/* The description starts under the icon, not under the title: pull it back by the icon (18px) and the gap. */
-.compactAlert p { margin-left: calc(-18px - 6px); }
+/* The icon is as big as the title's text and centred on the title's first line. */
+.compactAlert.compactAlert > span:first-child { width: var(--text-sm); height: 1lh; margin-top: 0; font-size: var(--text-sm); }
+.compactAlert > span:first-child svg { width: var(--text-sm); height: var(--text-sm); }
+/* The description starts under the icon, not under the title: pull it back by the icon and the gap. */
+.compactAlert p { margin-left: calc(-1 * var(--text-sm) - 6px); }
 
 /* Markdown */
 .prose { font-size: var(--text-base); line-height: 1.65; color: var(--foreground); max-width: 88ch; overflow-wrap: break-word; }

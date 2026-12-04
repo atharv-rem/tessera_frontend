@@ -19,6 +19,7 @@ import type { Mutant } from "../_lib/tessera";
 import { DitherFill } from "./dither-charts";
 import { StatusPill, TaskPill } from "./status-pill";
 import styles from "../dashboard.module.css";
+import { IntentLink } from "./intent-link";
 
 type Row = { short: string; title: string; threshold: number | null; mutants: Mutant[] };
 type Survivor = {
@@ -93,9 +94,9 @@ export function MutationExplorer({ rows, killed, total, survivors }: { rows: Row
               return (
                 <li key={r.short} className={styles.mutationRow} data-selected={selShort === r.short || undefined}>
                   <div className={styles.mutationLabel}>
-                    <Link href={`/dashboard/tasks/${r.short}#mutation`} prefetch className={styles.pillLink}>
+                    <IntentLink href={`/dashboard/tasks/${r.short}#mutation`} className={styles.pillLink}>
                       <TaskPill id={r.short} />
-                    </Link>
+                    </IntentLink>
                     <span className={styles.mutationTitle} title={r.title}>
                       {r.title}
                     </span>
@@ -195,9 +196,9 @@ export function MutationExplorer({ rows, killed, total, survivors }: { rows: Row
                       Task
                     </dt>
                     <dd>
-                      <Link href={`/dashboard/tasks/${row.short}#mutation`} prefetch className={styles.pillLink}>
+                      <IntentLink href={`/dashboard/tasks/${row.short}#mutation`} className={styles.pillLink}>
                         <TaskPill id={row.short} />
-                      </Link>
+                      </IntentLink>
                     </dd>
                   </div>
                   <div>

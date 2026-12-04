@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import type { Candidate } from "../_lib/tessera";
 import { GATE_LABEL } from "../_lib/tessera";
 import styles from "../dashboard.module.css";
+import { IntentLink } from "./intent-link";
 
 /** "G5 Every requirement tested" → "G5"; "Shape precheck" → "Shape". */
 function gateCode(c: Candidate) {
@@ -43,7 +44,7 @@ export function TaskListCard({
         <ul className={styles.taskRows}>
           {tasks.map((c) => (
             <li key={c.id}>
-              <Link href={`/dashboard/tasks/${c.short}`} prefetch className={styles.taskRow}>
+              <IntentLink href={`/dashboard/tasks/${c.short}`} className={styles.taskRow}>
                 <span className={styles.taskId}>{c.short.replace(/^task_/, "")}</span>
                 <span className={styles.taskText}>
                   <span className={styles.taskTitle}>{c.title}</span>
@@ -70,7 +71,7 @@ export function TaskListCard({
                   )}
                   <ChevronRight size={16} className={styles.taskChevron} aria-hidden />
                 </span>
-              </Link>
+              </IntentLink>
             </li>
           ))}
         </ul>

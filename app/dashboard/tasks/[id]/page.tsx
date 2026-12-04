@@ -5,7 +5,6 @@ import { Suspense } from "react";
 import { pageMetadata } from "@/lib/seo";
 import { Alert } from "@/components/arc/alert/alert";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
-import { Skeleton } from "@/components/arc/skeleton/skeleton";
 import { StatsBand } from "@/components/stats-band";
 import { Markdown, PageHeader, Section, StatusBadge, gateName } from "../../_components/page-parts";
 import {
@@ -22,6 +21,7 @@ import { plainReason } from "../../_lib/reasons";
 import { repairsFor, type LogLine } from "../../_lib/run-log";
 import { candidates, taskDetail, trimForViewer } from "../../_lib/tessera";
 import styles from "../../dashboard.module.css";
+import Loading from "./loading";
 
 export function generateStaticParams() {
   return candidates().map((c) => ({ id: c.short }));
@@ -42,17 +42,11 @@ const rewardStat = (n: number | null | undefined) => (n == null ? { value: 0, te
 /**
  * Every task is prerendered (generateStaticParams), so a page load gets the full
  * HTML. The id is read inside <Suspense> so client navigations have a shell to
- * show at once; links to tasks use prefetch={true} to fetch the task itself too.
+ * show at once; IntentLink fetches the task itself once a link to it is hovered.
  */
 export default function TaskPage({ params }: PageProps<"/dashboard/tasks/[id]">) {
   return (
-    <Suspense
-      fallback={
-        <main className={styles.page} aria-busy>
-          <Skeleton lines={10} label="Loading the task" />
-        </main>
-      }
-    >
+    <Suspense fallback={<Loading />}>
       <Task params={params} />
     </Suspense>
   );

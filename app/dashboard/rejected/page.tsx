@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { dashboardMetadata } from "../_lib/page-metadata";
-import Link from "next/link";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { PageHeader, gateName } from "../_components/page-parts";
 import { StatusPill, TaskPill } from "../_components/status-pill";
 import { plainReason } from "../_lib/reasons";
 import { candidates } from "../_lib/tessera";
 import styles from "../dashboard.module.css";
+import { IntentLink } from "../_components/intent-link";
 
 export const metadata: Metadata = dashboardMetadata("/dashboard/rejected", "Rejected — Tessera dashboard");
 
@@ -25,9 +25,9 @@ export default function Rejected() {
               <article className={styles.rejectedCard}>
                 <TaskPill id={c.short} />
                 <h2 className={styles.rejectedTitle}>
-                  <Link href={`/dashboard/tasks/${c.short}`} prefetch className={styles.rejectedLink}>
+                  <IntentLink href={`/dashboard/tasks/${c.short}`} className={styles.rejectedLink}>
                     {c.title}
-                  </Link>
+                  </IntentLink>
                 </h2>
                 <p className={styles.rejectedReason}>
                   {`${(plainReason(c)?.text ?? c.reason ?? "No reason recorded").replace(/[.\s]*$/, "")}. ${c.repairs} repair${c.repairs === 1 ? "" : "s"} tried.`}

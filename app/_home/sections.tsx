@@ -2,10 +2,9 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { AnimatedCounter } from "@/components/arc/animated-counter/animated-counter";
-import { CopyButton } from "@/components/arc/copy-button/copy-button";
 import { CheckStacksFigure } from "./check-stacks-figure";
-import { claimsBand, closing, featuredTask, metricsBoard, rejectedCards, selfRepair, verifiedTasks } from "./home-data";
-import { ProofArt } from "./proof-art";
+import { claimsBand, featuredTask, metricsBoard, rejectedCards, selfRepair, verifiedTasks } from "./home-data";
+import { ProofFigure } from "./proof-figure";
 import { Mascot } from "./mascot";
 import { OrbitLight } from "./orbit-light";
 import { ProofReveal } from "./proof-reveal";
@@ -23,10 +22,6 @@ const arcFonts = {
 const column = "w-full";
 const pad = "px-5 sm:px-10 lg:px-16";
 
-function Eyebrow({ children }: { children: ReactNode }) {
-  return <p className="mb-3 font-mono text-[12px] font-medium tracking-[0.08em] text-neutral-500 uppercase">{children}</p>;
-}
-
 function Heading({ id, children }: { id: string; children: ReactNode }) {
   return (
     <h2 id={id} className="font-display text-[clamp(2rem,4.4vw,3.5rem)] leading-[1.02] tracking-[-0.01em] text-neutral-900">
@@ -34,9 +29,6 @@ function Heading({ id, children }: { id: string; children: ReactNode }) {
     </h2>
   );
 }
-
-const button =
-  "inline-flex h-11 items-center justify-center rounded-xl px-5 text-[15px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2";
 
 /* ---------------------------------------------------------- proof */
 
@@ -49,6 +41,14 @@ const seat: Record<string, string> = {
   mutants: "lg:col-start-3 lg:row-start-1",
   harbor: "lg:col-start-1 lg:row-start-2",
   blind: "lg:col-start-3 lg:row-start-2",
+};
+
+/** Each headline figure's name, for its frame's title (public/figures/index.html describes each drawing in full). */
+const figureTitle: Record<string, string> = {
+  accepted: "Sorting gate figure",
+  mutants: "Specimen case figure",
+  harbor: "Two-needle gauge figure",
+  blind: "Paper key and padlocks figure",
 };
 
 /*
@@ -115,7 +115,7 @@ export function ProofNumbers() {
         style={arcFonts}
       >
         {/* Greets once, when scrolled to (see .proof-keeper in globals.css). */}
-        <ProofReveal as="div" className="proof-keeper relative z-10 flex items-center justify-center sm:col-span-2 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <ProofReveal as="div" className="proof-keeper relative z-10 hidden items-center sm:flex justify-center sm:col-span-2 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <Arms />
           <Mascot held className="keeper-body relative w-[120px] focus-visible:outline-neutral-900! lg:w-[160px]" />
         </ProofReveal>
@@ -123,27 +123,35 @@ export function ProofNumbers() {
         <ul className="contents">
           {headline.map((h) => (
             <li key={h.key} className={seat[h.key]}>
-              <Link
-                href={h.href}
-                aria-label={`${h.value} of ${h.of} ${h.label}`}
-                className="group flex h-full flex-col gap-5 rounded-[18px] bg-white p-5 ring-1 ring-neutral-200 ring-inset transition-shadow hover:shadow-[0_18px_40px_-20px_rgba(0,0,0,0.25)] hover:ring-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 sm:p-7 2xl:flex-row 2xl:items-center 2xl:gap-7"
-              >
-                <ProofReveal className="relative block h-[150px] shrink-0 2xl:h-[170px] 2xl:w-[45%]">
-                  <ProofArt id={h.key} tiles={h.tiles} className="absolute inset-0 size-full" />
-                </ProofReveal>
-                <span className="flex min-w-0 flex-col">
-                  <span className="flex items-baseline gap-2 font-display leading-none text-neutral-900">
-                    <span className="text-[clamp(2.75rem,4vw,3.75rem)] [&_*]:[font-size:inherit]">
+              {/* The whole card is one link (the stretched ::after below); the figure sits above it so it can be
+                  turned and its hero part hovered and clicked, and a click that misses the hero opens the link too. */}
+              <div className="group relative flex h-full flex-col gap-5 rounded-[18px] bg-white p-5 ring-1 ring-neutral-200 ring-inset transition-shadow hover:shadow-[0_18px_40px_-20px_rgba(0,0,0,0.25)] hover:ring-neutral-400 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-neutral-900 sm:p-7 2xl:flex-row 2xl:items-center 2xl:gap-7">
+                <ProofFigure
+                  id={h.key}
+                  href={h.href}
+                  title={figureTitle[h.key]}
+                  className="relative z-10 h-[170px] shrink-0 2xl:h-[190px] 2xl:w-[45%]"
+                />
+                <Link
+                  href={h.href}
+                  aria-label={`${h.value} of ${h.of} ${h.label}`}
+                  className="flex min-w-0 flex-col outline-none after:absolute after:inset-0 after:rounded-[18px]"
+                >
+                  {/* The dashboard's stat style (components/stats-band.tsx): the number with its total in smaller type,
+                      then the name, then a muted caption. */}
+                  <span className="flex items-baseline font-display text-[clamp(2.5rem,3.6vw,3.25rem)] leading-none text-neutral-900">
+                    {/* The counter sizes itself from the --text-3xl token: 1em makes it follow this line's size. */}
+                    <span className="[--text-3xl:1em]">
                       <AnimatedCounter value={h.value} animateOnView />
                     </span>
-                    <span className="text-[clamp(1.25rem,2vw,1.75rem)] text-neutral-400">/ {h.of}</span>
+                    <span className="ms-2 text-[0.55em]">of {h.of}</span>
                   </span>
-                  <span className="mt-4 font-mono text-[11.5px] font-medium tracking-[0.08em] text-neutral-500 uppercase transition-colors group-hover:text-neutral-900">
-                    {h.eyebrow}
+                  <span className="mt-2 text-[15px] leading-tight font-medium text-neutral-900">{h.eyebrow}</span>
+                  <span className="mt-1 max-w-[40ch] text-[13px] leading-snug text-pretty text-neutral-500">
+                    {h.label.charAt(0).toUpperCase() + h.label.slice(1)}
                   </span>
-                  <span className="mt-2 max-w-[34ch] text-[14px] leading-snug text-neutral-600">{h.label}</span>
-                </span>
-              </Link>
+                </Link>
+              </div>
             </li>
           ))}
         </ul>
@@ -290,72 +298,5 @@ export function ClaimsBand() {
         </SolidLink>
       </ProofReveal>
     </section>
-  );
-}
-
-/* --------------------------------------------------- closing + footer */
-
-export function Closing() {
-  const { command, repo, license, event } = closing();
-  return (
-    <>
-      <section aria-labelledby="closing-title" className={`${column} ${pad} bg-white py-20 sm:py-28`}>
-        <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <Eyebrow>Run it yourself</Eyebrow>
-            <Heading id="closing-title">Every task, every check, every file</Heading>
-            <p className="mt-6 max-w-[46ch] text-[17px] leading-snug text-neutral-700">
-              The dashboard has all of it: each candidate, the check that stopped it, the mutants, the model calls and
-              the full log. Or check the accepted tasks on your own machine with one command.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-2.5">
-              <Link href="/dashboard" className={`${button} bg-neutral-900 text-white hover:bg-neutral-700 focus-visible:outline-neutral-900`}>
-                Explore the full run
-              </Link>
-              {repo && (
-                <a
-                  href={repo}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`${button} border border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-100 focus-visible:outline-neutral-900`}
-                >
-                  Tessera on GitHub<span className="sr-only"> (opens in a new tab)</span>
-                </a>
-              )}
-            </div>
-          </div>
-          {command && (
-            <figure className="keep-palette arc min-w-0 self-start overflow-hidden rounded-[18px] bg-[#111] ring-1 ring-black/10" data-accent="neutral" data-theme="dark" style={arcFonts}>
-              <figcaption className="flex items-center justify-between gap-3 border-b border-white/10 py-2 pr-2 pl-4 text-[12px] text-neutral-400">
-                <span>
-                  One-command check · from the{" "}
-                  <Link href="/dashboard/reproduce" className="text-neutral-200 underline decoration-white/30 underline-offset-[3px] hover:decoration-white">
-                    Reproduce page
-                  </Link>
-                </span>
-                <CopyButton value={command} label="Copy command" variant="plain" />
-              </figcaption>
-              <pre className="overflow-x-auto p-4 font-mono whitespace-pre-wrap break-words text-[12.5px] leading-relaxed text-neutral-200">
-                <code>{command}</code>
-              </pre>
-            </figure>
-          )}
-        </div>
-      </section>
-      <footer className={`${column} ${pad} flex flex-col gap-3 border-t border-neutral-200 bg-white py-8 text-[13px] text-neutral-500 sm:flex-row sm:items-center sm:justify-between`}>
-        <p>{event ?? "Tessera"}</p>
-        <p className="flex flex-wrap gap-x-4 gap-y-1">
-          {repo && (
-            <a href={repo} target="_blank" rel="noopener noreferrer" className="underline decoration-neutral-300 underline-offset-[3px] hover:text-neutral-900">
-              GitHub<span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          )}
-          {license && <span>{license} licence</span>}
-          <Link href="/dashboard" className="underline decoration-neutral-300 underline-offset-[3px] hover:text-neutral-900">
-            Dashboard
-          </Link>
-        </p>
-      </footer>
-    </>
   );
 }

@@ -1,13 +1,13 @@
 "use client";
 
 import { CircleDotIcon, ClipboardListIcon, FileCodeIcon, FilterIcon, LinkIcon, TagIcon, TypeIcon } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { FilterToolbar, type FilterChip, type FilterField } from "@/components/arc/filter-toolbar/filter-toolbar";
 import { SortableDataTable, type DataColumn } from "@/components/arc/sortable-data-table/sortable-data-table";
 import { StatusPill, TaskPill } from "./status-pill";
 import styles from "../dashboard.module.css";
+import { IntentLink } from "./intent-link";
 
 export type PlanRow = {
   id: string;
@@ -43,9 +43,9 @@ const COLUMNS: DataColumn<PlanRow>[] = [
       r.status === "not run" ? (
         <TaskPill id={r.task} />
       ) : (
-        <Link href={`/dashboard/tasks/${r.task}`} prefetch className={styles.pillLink}>
+        <IntentLink href={`/dashboard/tasks/${r.task}`} className={styles.pillLink}>
           <TaskPill id={r.task} />
-        </Link>
+        </IntentLink>
       ),
   },
   { key: "title", label: "Title", icon: <TypeIcon />, sortable: true, width: 260 },

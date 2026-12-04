@@ -1,5 +1,4 @@
 import { BracesIcon, FileTextIcon, ListChecksIcon, type LucideIcon } from "lucide-react";
-import Link from "next/link";
 import { Children } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -7,6 +6,7 @@ import { Badge } from "@/components/arc/badge/badge";
 import type { Candidate, GateKey } from "../_lib/tessera";
 import { GATE_LABEL } from "../_lib/tessera";
 import styles from "../dashboard.module.css";
+import { IntentLink } from "./intent-link";
 
 export function PageHeader({
   title,
@@ -133,9 +133,9 @@ export function InlineMd({ children }: { children: string }) {
 
 export function TaskLink({ c }: { c: Pick<Candidate, "short" | "title"> }) {
   return (
-    <Link href={`/dashboard/tasks/${c.short}`} prefetch className={styles.link}>
+    <IntentLink href={`/dashboard/tasks/${c.short}`} className={styles.link}>
       {c.short}
-    </Link>
+    </IntentLink>
   );
 }
 

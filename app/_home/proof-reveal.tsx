@@ -3,8 +3,9 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 /**
- * Holds a drawing's solids back until it scrolls into view, then lets them drop
- * into place (see .proof-art in globals.css). Without script they simply show.
+ * Marks a block with data-wait until it scrolls into view, so its CSS can hold
+ * an entrance back until then (see .proof-keeper and .claims-box in
+ * globals.css). Without script it simply shows.
  */
 export function ProofReveal({ children, className, as: Tag = "span" }: { children: ReactNode; className?: string; as?: "span" | "div" }) {
   const box = useRef<HTMLElement | null>(null);

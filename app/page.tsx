@@ -9,9 +9,10 @@ import "@/components/arc/foundation.scoped.css";
 import { SITE_URL } from "@/lib/dualmark";
 import { pageMetadata, SITE_NAME, SITE_TITLE } from "@/lib/seo";
 import { closing, proofNumbers } from "./_home/home-data";
-import { ClaimsBand, Closing, InsideOneTask, ProofNumbers, SelfRepair, ThrownAway } from "./_home/sections";
+import { ClaimsBand, InsideOneTask, ProofNumbers, SelfRepair, ThrownAway } from "./_home/sections";
 import { ThemeToggle } from "./dashboard/_components/theme";
 import { Mascot } from "./_home/mascot";
+import { SiteFooter } from "./_home/site-footer";
 import { RepoWindow } from "./_home/repo-window";
 import { repoTreeOptions } from "./_home/repo-tree-options";
 import HowItWorks from "./_pipeline/how-it-works";
@@ -62,6 +63,7 @@ export default function Home() {
           <Link href="/" className="hero-wordmark flex items-center gap-[0.28em] text-[#f6f6f6]">
             <Image
               src="/logo.svg"
+              loading="eager"
               alt=""
               width={34}
               height={37}
@@ -109,9 +111,9 @@ export default function Home() {
         <div aria-hidden className="hero-fade" />
       </section>
 
-      <ProofNumbers />
-
       <ScrollQuote text="Hand-written benchmarks are slow to make and leak into training data. Tessera generates fresh tasks from real repos and proves every one valid." />
+
+      <ProofNumbers />
 
       <SelfRepair />
       <ThrownAway />
@@ -120,7 +122,7 @@ export default function Home() {
 
       <HowItWorks />
 
-      <Closing />
+      <SiteFooter />
     </main>
   );
 }

@@ -15,7 +15,6 @@ import {
   TypeIcon,
   WrenchIcon,
 } from "lucide-react";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import {
@@ -29,6 +28,7 @@ import {
 } from "@/components/arc/sortable-data-table/sortable-data-table";
 import { StatusPill, TaskPill } from "./status-pill";
 import styles from "../dashboard.module.css";
+import { IntentLink } from "./intent-link";
 
 export type CandidateRow = {
   short: string;
@@ -110,9 +110,9 @@ export function CandidatesTable({ rows, variant }: Props) {
       sortable: true,
       width: 120,
       render: (_, r) => (
-        <Link href={`/dashboard/tasks/${r.short}`} prefetch className={styles.pillLink}>
+        <IntentLink href={`/dashboard/tasks/${r.short}`} className={styles.pillLink}>
           <TaskPill id={r.short} />
-        </Link>
+        </IntentLink>
       ),
     },
     {

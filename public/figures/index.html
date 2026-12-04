@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Tessera figure</title>
+<!-- One page for the four homepage result figures: ?f=accepted | mutants | harbor | blind. Drawn on the Linejig
+     kernel (kernel/, MIT) with three.js 0.160.0 (vendor/three/, MIT), both served from this folder. -->
+<script type="importmap">
+{ "imports": { "three": "/figures/vendor/three/three.module.min.js",
+               "three/addons/": "/figures/vendor/three/" } }
+</script>
+<link rel="stylesheet" href="/figures/kernel/linejig.css">
+</head>
+<body>
+<main><div id="plate" role="img"></div></main>
+<script type="module">
+const LABELS = {
+  accepted: 'A sorting gate: five tiles reach the accepted tray, four drop into the reject bin',
+  mutants: 'A specimen case of 35 pinned beetles, with one beetle escaping over the rim',
+  harbor: 'A two-needle gauge: one needle rests at zero, the other at full scale, beside five lit lamps',
+  blind: 'Five padlocks; a key folded from a sheet of paper opens the front one',
+};
+const f = new URLSearchParams(location.search).get('f');
+if (f in LABELS) {
+  document.getElementById('plate').setAttribute('aria-label', LABELS[f]);
+  import(`/figures/${f}.js`);
+}
+</script>
+</body>
+</html>
