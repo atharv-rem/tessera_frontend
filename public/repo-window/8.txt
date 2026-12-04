@@ -1,62 +1,200 @@
-# configs/click.yaml — Official Hackathon Starter: pallets/click (Python, BSD-3-Clause)
-# Target repo and thresholds come from config; click-specific prompts and a Dockerfile template are defaults for Track 1.
-# Repo: https://github.com/pallets/click
-# Pinned release tag: 8.5.1
-# Full 40-character base commit: cf19179e8e2fd54c601378cec9e0d21bb12b6fb1
+"""Pydantic models for plans, tasks, gates, and validation evidence.
 
-repo:
-  path: "./target_repo"
-  base_ref: "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
-  setup_cmd: "pip install -e ."
-  test_cmd: "pytest -v --tb=short"
-  result_format: "pytest"
-  timeout_s: 120
-  docker_image: "tessera-click-hardened:cf19179"
+These are Tessera-internal models. The Harbor task directory is emitted
+by the packager using these; the packager never guesses Harbor field names.
+"""
 
-generation:
-  n_tasks: 5
-  max_candidates: 12
-  enable_bugfix_axis: false  # Official PDF strictly excludes bug fixes
-  behaviour_axes:
-    - parameter_validation_rules
-    - custom_param_type
-    - option_interaction_or_precedence
-    - help_formatting_behaviour
-    - context_or_command_chaining
-    - threshold_or_limit
-    - state_transition
-    - idempotency
-  max_repairs: 2
+from __future__ import annotations
 
-gates:
-  determinism_runs: 3
-  mutation_kill_threshold: 0.70
-  base_fail_ratio_min: 0.80
-  base_fail_ratio_repair_min: 0.50
-  fail_to_pass_min_count: 5
-  solver_attempts: 2
-  solver_provider_env: "LLM_SOLVER_PROVIDER"
-  solver_model_env: "LLM_SOLVER_MODEL"
-  solver_model_pinned: "gpt-6.1-sol (verified 2026-11-29)"
-  solver_reasoning_effort: "medium"
+from datetime import datetime
+from typing import Any
 
-llm:
-  provider_env: "LLM_PROVIDER"
-  model_env: "LLM_MODEL"
-  key_env: "OPENAI_API_KEY"
-  model_pinned: "gpt-6.1-terra (verified 2026-11-29)"
-  max_tokens: 16384
-  temperature: 0.2
-  planner_reasoning_effort: "low"
-  generator_reasoning_effort: "medium"
+from pydantic import BaseModel, Field
 
-budget:
-  max_tokens_per_run: 1000000
-  max_cost_per_run: 3.00
-  max_tokens_per_task: 120000
-  max_cost_per_task: 0.45
 
-output:
-  runs_dir: "runs/click"
-  packages_dir: "packages/click"
-  cache_dir: "runs/cache"
+# ---------------------------------------------------------------------------
+# Plan models
+# ---------------------------------------------------------------------------
+
+class TaskPlan(BaseModel):
+    """A single planned task before generation."""
+
+    plan_id: str
+    module: str
+    behaviour_axis: str
+    interaction_partner: str | None = None
+    title: str = ""
+    description: str = ""
+    target_symbols: list[str] = Field(default_factory=list)
+    quoted_excerpt: str = ""
+    missing_behaviour: str = ""
+    proposed_symbols: list[str] = Field(default_factory=list)
+    require_multi_feature: bool = False
+    disallow_single_kwarg: bool = False
+    disallow_scoped_context: bool = False
+
+
+class CoverageGrid(BaseModel):
+    """Collection of planned tasks — module × axis × partner."""
+
+    plans: list[TaskPlan] = Field(default_factory=list)
+    created_at: str = Field(default_factory=lambda: datetime.now().isoformat())
+
+
+# ---------------------------------------------------------------------------
+# Acceptance criteria
+# ---------------------------------------------------------------------------
+
+class AcceptanceCriterion(BaseModel):
+    """One numbered acceptance criterion (AC1, AC2, …)."""
+
+    id: str
+    text: str
+
+
+# ---------------------------------------------------------------------------
+# Task models
+# ---------------------------------------------------------------------------
+
+class TaskMetadata(BaseModel):
+    """Internal Tessera metadata for a generated task — written to tessera/task_metadata.json."""
+
+    task_id: str
+    title: str
+    base_commit: str = ""
+    base_tag: str = ""
+    module: str = ""
+    behaviour_axis: str = ""
+    interaction_partner: str | None = None
+    behaviour_signature: str = ""
+    interface: list[str] = Field(default_factory=list)
+    acceptance_criteria: list[AcceptanceCriterion] = Field(default_factory=list)
+    test_map: dict[str, list[str]] = Field(default_factory=dict)
+    generator: dict[str, Any] = Field(default_factory=dict)
+    actual_files_changed: list[str] = Field(default_factory=list)
+    task_shape: str = ""
+    changes_multi_feature_or_module: bool = False
+    scoped_context_pattern: bool = False
+    difficulty_label: str = ""
+    created_at: str = Field(default_factory=lambda: datetime.now().isoformat())
+
+
+# ---------------------------------------------------------------------------
+# Validation evidence (gate results)
+# ---------------------------------------------------------------------------
+
+class GateResult(BaseModel):
+    """Base result of a single validation gate."""
+
+    passed: bool
+    evidence: Any = None
+
+
+class OrganizerChecks(BaseModel):
+    """The three explicit organizer validation checks (G2)."""
+
+    original_repo_works: bool = False         # (a) baseline suite green before patch
+    tests_pass_with_implementation: bool = False  # (b) feature tests pass with reference patch
+    tests_fail_without_feature: bool = False  # (c) feature tests fail without the patch
+
+
+class G2Result(GateResult):
+    """Fail-to-pass evidence — includes the three organizer checks explicitly."""
+
+    base_failed: list[str] = Field(default_factory=list)
+    patched_passed: list[str] = Field(default_factory=list)
+    failure_types: list[str] = Field(default_factory=list)   # must be assertion, not import/syntax
+    organizer_checks: OrganizerChecks = Field(default_factory=OrganizerChecks)
+
+
+class G3Result(GateResult):
+    """No-regressions evidence."""
+
+    suite_before: dict[str, Any] = Field(default_factory=dict)
+    suite_after: dict[str, Any] = Field(default_factory=dict)
+
+
+class G4Result(GateResult):
+    """Determinism evidence — 3 runs, no flaky tests."""
+
+    runs: int = 3
+    flaky_tests: list[str] = Field(default_factory=list)
+
+
+class G5Result(GateResult):
+    """Traceability evidence."""
+
+    uncovered_criteria: list[str] = Field(default_factory=list)
+    orphan_tests: list[str] = Field(default_factory=list)
+    undeclared_symbols: list[str] = Field(default_factory=list)
+
+
+class G6Result(GateResult):
+    """Mutation check evidence (patch lines only)."""
+
+    mutants: int = 0
+    killed: int = 0
+    kill_rate: float = 0.0
+    operators: list[str] = Field(default_factory=list)
+    survivors: list[str] = Field(default_factory=list)
+
+
+class G7Result(GateResult):
+    """Independent solve evidence (separate session, never sees reference or tests)."""
+
+    solved: bool = False
+    inconclusive: bool = False
+    attempts: int = 0
+    notes: str = ""
+
+
+class ValidationReport(BaseModel):
+    """Full validation report — written to tessera/validation_report.json inside the package."""
+
+    task_id: str
+    base_commit: str = ""
+    gates: dict[str, Any] = Field(default_factory=dict)
+    repairs: int = 0
+    accepted: bool = False
+    reject_reason: str | None = None
+    first_failing_gate: str | None = None   # cheapest-first; stop here
+    difficulty_label: str = ""
+    actual_module: str = ""
+    actual_axis: str = ""
+    actual_partner: str | None = None
+    actual_files_changed: list[str] = Field(default_factory=list)
+    task_shape: str = ""
+    changes_multi_feature_or_module: bool = False
+    scoped_context_pattern: bool = False
+    run: dict[str, Any] = Field(default_factory=dict)
+
+
+# ---------------------------------------------------------------------------
+# Run and manifest
+# ---------------------------------------------------------------------------
+
+class RunInfo(BaseModel):
+    """Metadata for a single pipeline run."""
+
+    run_id: str
+    started_at: str = Field(default_factory=lambda: datetime.now().isoformat())
+    config_snapshot: dict[str, Any] = Field(default_factory=dict)
+    repo_name: str = ""          # human label only; never hard-coded in logic
+    base_commit: str = ""
+    tasks_planned: int = 0
+    tasks_generated: int = 0
+    tasks_accepted: int = 0
+    tasks_rejected: int = 0
+    total_tokens: int = 0
+    est_cost_usd: float = 0.0
+    cache_hits: int = 0
+    duration_s: float = 0.0
+    mock_provider_used: bool = False   # True → excluded from real reports
+
+
+class Manifest(BaseModel):
+    """Top-level manifest listing all packages."""
+
+    packages: list[str] = Field(default_factory=list)
+    run: RunInfo | None = None
+    created_at: str = Field(default_factory=lambda: datetime.now().isoformat())

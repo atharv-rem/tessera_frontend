@@ -110,7 +110,9 @@ export default function PipelineTimeline({ results }: { results: RunResults }) {
     const root = rootRef.current;
     if (!root) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const fills = root.querySelectorAll<HTMLElement>("[data-rail-fill]");
+    const fills = [...root.querySelectorAll<HTMLElement>("[data-rail-fill]")];
+    const dots = [...root.querySelectorAll<HTMLElement>("[data-dot]")];
+    const forks = [...root.querySelectorAll<HTMLElement>("[data-fork]")];
     let raf = 0;
 
     const update = () => {
@@ -122,16 +124,22 @@ export default function PipelineTimeline({ results }: { results: RunResults }) {
       const remaining = document.documentElement.scrollHeight - (window.scrollY + vh);
       const ending = Math.min(1, Math.max(0, 1 - remaining / (vh * 0.4)));
       const tip = still.matches ? Infinity : vh * (TIP + (1 - TIP) * ending);
-      fills.forEach((fill) => {
-        const rail = fill.parentElement!.getBoundingClientRect();
+      /* Every measurement first, then every write: interleaved, each write
+         would force the browser to lay the page out again for the next read. */
+      const rails = fills.map((fill) => fill.parentElement!.getBoundingClientRect());
+      const dotTops = dots.map((dot) => dot.getBoundingClientRect().top);
+      const forkBoxes = forks.map((fork) => fork.getBoundingClientRect());
+      fills.forEach((fill, i) => {
+        const rail = rails[i];
         const drawn = Math.min(rail.height, Math.max(0, tip - rail.top));
         fill.style.transform = `scaleY(${rail.height ? drawn / rail.height : 0})`;
       });
-      root.querySelectorAll<HTMLElement>("[data-dot]").forEach((dot) => {
-        dot.dataset.on = String(dot.getBoundingClientRect().top + 6 < tip);
+      dots.forEach((dot, i) => {
+        const on = String(dotTops[i] + 6 < tip);
+        if (dot.dataset.on !== on) dot.dataset.on = on;
       });
-      root.querySelectorAll<HTMLElement>("[data-fork]").forEach((fork) => {
-        const box = fork.getBoundingClientRect();
+      forks.forEach((fork, i) => {
+        const box = forkBoxes[i];
         const drawn = box.height ? (tip - box.top) / box.height : 0;
         fork.style.setProperty("--p", String(Math.min(1, Math.max(0, drawn))));
       });
@@ -140,13 +148,29 @@ export default function PipelineTimeline({ results }: { results: RunResults }) {
       if (!raf) raf = requestAnimationFrame(update);
     };
 
+    // Listens only while the timeline is on (or near) the screen.
+    let listening = false;
+    const listen = (on: boolean) => {
+      if (on === listening) return;
+      listening = on;
+      const method = on ? "addEventListener" : "removeEventListener";
+      window[method]("scroll", schedule, { passive: true });
+      window[method]("resize", schedule);
+    };
+    const view = new IntersectionObserver(
+      ([entry]) => {
+        listen(entry.isIntersecting);
+        schedule();
+      },
+      { rootMargin: "50% 0px" },
+    );
+
     update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
+    view.observe(root);
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
+      view.disconnect();
+      listen(false);
     };
   }, []);
 

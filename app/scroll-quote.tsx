@@ -35,13 +35,29 @@ export default function ScrollQuote({ text }: { text: string }) {
       if (!frame) frame = requestAnimationFrame(update);
     };
 
+    // Listens only while the quote is on (or near) the screen.
+    let listening = false;
+    const listen = (on: boolean) => {
+      if (on === listening) return;
+      listening = on;
+      const method = on ? "addEventListener" : "removeEventListener";
+      window[method]("scroll", schedule, { passive: true });
+      window[method]("resize", schedule);
+    };
+    const view = new IntersectionObserver(
+      ([entry]) => {
+        listen(entry.isIntersecting);
+        schedule(); // settle on 0 or 1 when it leaves
+      },
+      { rootMargin: "50% 0px" },
+    );
+
     update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
+    view.observe(section);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
+      view.disconnect();
+      listen(false);
     };
   }, []);
 

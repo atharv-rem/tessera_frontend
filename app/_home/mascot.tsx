@@ -73,9 +73,8 @@ export function Mascot({ className, held = false }: { className?: string; held?:
     const look = { x: 0, y: 0 };
     let drawnEyes = "";
 
-    const move = (name: string, y: number) => part(name).setAttribute("transform", `translate(0 ${Math.round(y)})`);
-
     const onPointer = (e: PointerEvent) => {
+      if (!frame) return; // off screen: no need to measure
       const box = root.getBoundingClientRect();
       const dx = e.clientX - (box.left + box.width / 2);
       const dy = e.clientY - (box.top + box.height / 2);
@@ -83,11 +82,29 @@ export function Mascot({ className, held = false }: { className?: string; held?:
       look.y = Math.abs(dy) > 60 ? Math.sign(dy) : 0;
     };
 
+    // Parts and the last pose written, so a frame only touches the DOM when a
+    // whole pixel actually changes (it snaps at 10 fps, the loop runs at 60).
+    const parts = { main: part("main"), crown: part("crown"), earL: part("earL"), earR: part("earR") };
+    const drawn: Record<keyof typeof parts, number> = { main: NaN, crown: NaN, earL: NaN, earR: NaN };
+    const move = (name: keyof typeof parts, y: number) => {
+      const px = Math.round(y);
+      if (drawn[name] === px) return;
+      drawn[name] = px;
+      parts[name].setAttribute("transform", `translate(0 ${px})`);
+    };
+
     let frame = 0;
+    let lastTick = -1;
     const draw = (now: number) => {
+      frame = requestAnimationFrame(draw);
       const seconds = now / 1000;
-      const t = Math.floor(seconds * 10) / 10;
+      const tick = Math.floor(seconds * 10);
       const happy = now < hopUntil.current;
+      // Nothing changes between tenths of a second, except the eyes following the pointer.
+      const lookKey = tick * 9 + (look.x + 1) * 3 + (look.y + 1);
+      if (lookKey === lastTick) return;
+      lastTick = lookKey;
+      const t = tick / 10;
       let main = 0, crown = 0, ears = 0;
       if (!still.matches && !held) {
         if (happy) {
@@ -108,8 +125,26 @@ export function Mascot({ className, held = false }: { className?: string; held?:
       move("crown", crown);
       move("earL", ears);
       move("earR", ears);
-      frame = requestAnimationFrame(draw);
     };
+
+    // Runs only while on screen and the tab is visible.
+    let onScreen = false;
+    const run = () => {
+      const want = onScreen && document.visibilityState === "visible";
+      if (want && !frame) {
+        lastTick = -1;
+        frame = requestAnimationFrame(draw);
+      } else if (!want && frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    };
+    const view = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      run();
+    });
+    view.observe(root);
+    document.addEventListener("visibilitychange", run);
 
     // Held, it can't hop to say hello: it smiles once its arms are out.
     let greet = 0;
@@ -128,8 +163,9 @@ export function Mascot({ className, held = false }: { className?: string; held?:
     seen?.observe(root);
 
     window.addEventListener("pointermove", onPointer, { passive: true });
-    frame = requestAnimationFrame(draw);
     return () => {
+      view.disconnect();
+      document.removeEventListener("visibilitychange", run);
       seen?.disconnect();
       window.clearTimeout(greet);
       cancelAnimationFrame(frame);
