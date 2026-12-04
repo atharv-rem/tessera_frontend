@@ -14,7 +14,7 @@ export default function Candidates() {
     <main className={styles.page}>
       <PageHeader
         title="Candidates"
-        lede={`All ${all.length} tasks the pipeline wrote in this run, accepted or not. Open a task to see every check it went through.`}
+        lede={`All ${all.length} tasks Tessera wrote in this run, accepted or not. Open one to see how it did on each check.`}
       />
       <CandidatesTable rows={all.map(toRow)} variant="all" />
     </main>

@@ -37,7 +37,7 @@ export default function RunLog() {
     <main className={styles.page}>
       <PageHeader
         title="Run log"
-        meta="The log was captured from an 80-column terminal, which wrapped long lines. Wrapped parts are joined back into one line here; the number on the left is the line in run.log where it starts."
+        meta="Everything the pipeline printed during the run. The terminal split long lines in two; here they are joined back up. The number on the left is the line in run.log where each one starts."
       />
       <LogStream lines={rows} title="run.log" />
     </main>

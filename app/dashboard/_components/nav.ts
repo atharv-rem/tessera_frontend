@@ -53,7 +53,7 @@ export const NAV: NavGroup[] = [
   {
     label: "How it works",
     items: [
-      { key: "gates", label: "Gates", href: "/dashboard/gates", icon: FilterIcon },
+      { key: "gates", label: "Checks", href: "/dashboard/gates", icon: FilterIcon },
       { key: "variety", label: "Variety", href: "/dashboard/variety", icon: GridIcon },
       { key: "timeline", label: "Run timeline", href: "/dashboard/timeline", icon: ClockIcon },
     ],
@@ -62,7 +62,7 @@ export const NAV: NavGroup[] = [
     label: "Proof",
     items: [
       { key: "claims", label: "Claims audit", href: "/dashboard/claims", icon: ShieldCheckIcon },
-      { key: "mutations", label: "Mutation explorer", href: "/dashboard/mutations", icon: ScanSearchIcon },
+      { key: "mutations", label: "Planted bugs", href: "/dashboard/mutations", icon: ScanSearchIcon },
       { key: "log", label: "Run log", href: "/dashboard/log", icon: FileTextIcon },
       { key: "cost", label: "Cost & models", href: "/dashboard/cost", icon: CoinsIcon },
       { key: "reproduce", label: "Reproduce", href: "/dashboard/reproduce", icon: TerminalIcon },

@@ -230,7 +230,7 @@ function gates(): string {
     };
   });
   return doc(
-    "# Tessera dashboard: Gates",
+    "# Tessera dashboard: Checks",
     `Every candidate goes through these checks in order, cheapest first, and stops at the first failure. Counts are across all ${all.length} candidates.`,
     table(["Gate", "Passed", "Rejected", "Not run"], counts.map((c) => [GATE_LABEL[c.key], c.passed, c.failed, c.notRun])),
     "## Each gate",
@@ -347,7 +347,7 @@ function mutationsPage(): string {
   const killed = rows.reduce((n, r) => n + r.mutants.filter((m) => m.killed).length, 0);
   const total = rows.reduce((n, r) => n + r.mutants.length, 0);
   return doc(
-    "# Tessera dashboard: Mutation explorer",
+    "# Tessera dashboard: Planted bugs",
     "G6 plants small bugs (mutants) in each accepted task's reference solution and runs the feature tests against each one. A mutant is caught when the tests fail on it.",
     `**${killed} of ${total} mutants caught** (${total ? ((killed / total) * 100).toFixed(1) : 0}%).`,
     ...rows.map(

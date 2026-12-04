@@ -51,16 +51,16 @@ export function TaskListCard({
                     <span className={`${styles.taskSub} ${styles.mono}`}>{c.module}</span>
                   ) : (
                     <span className={styles.taskSub} title={c.reason ?? undefined}>
-                      {c.reason ?? `Stopped at ${GATE_LABEL[c.firstFailingGate!] ?? "an unknown gate"}`}
+                      {c.reason ?? `Stopped at ${GATE_LABEL[c.firstFailingGate!] ?? "an unknown check"}`}
                     </span>
                   )}
                 </span>
                 <span className={styles.taskMeta}>
                   {kind === "accepted" ? (
                     c.mutants ? (
-                      <span className={styles.taskStat} title="Mutants caught">
+                      <span className={styles.taskStat} title="Bugs caught">
                         <span className={styles.taskStatValue}>{c.mutants.killed}</span>/{c.mutants.total}
-                        <span className={styles.taskStatLabel}>mutants</span>
+                        <span className={styles.taskStatLabel}>bugs caught</span>
                       </span>
                     ) : null
                   ) : (

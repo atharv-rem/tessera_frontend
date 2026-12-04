@@ -34,6 +34,7 @@ export interface StatsBandProps {
   className?: string;
 }
 
+const UNITS = new Set(["¢", "s", "%"]);
 const ease = [0.23, 1, 0.32, 1] as const;
 const format = (value: number, decimals = 0) =>
   value.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
@@ -127,7 +128,12 @@ export function StatsBand({ stats, label, duration = 1.4, className }: StatsBand
                   {stat.suffix && (
                     <span
                       aria-hidden
-                      className={cn("text-[0.55em] font-normal text-[var(--text-muted)]",/^[a-z]/i.test(stat.suffix) ? "ms-1.5" : "ms-0.5")}
+                      className={cn(
+                        "font-normal text-[var(--foreground)]",
+                        // Units read as part of the number; "of 9" stays smaller.
+                        UNITS.has(stat.suffix) ? "text-[0.85em]" : "text-[0.55em]",
+                        /^[a-z]/i.test(stat.suffix) ? "ms-1.5" : "ms-0.5",
+                      )}
                     >
                       {stat.suffix}
                     </span>

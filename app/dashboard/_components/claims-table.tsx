@@ -18,7 +18,7 @@ export type ClaimRow = {
   ok: boolean;
 };
 
-const matchLabel = (r: ClaimRow) => (r.ok ? "Matches" : "Mismatch");
+const matchLabel = (r: ClaimRow) => (r.ok ? "Matches" : "Differs");
 
 /** "All" is a real option, so the page opens with a filter that shows every claim. */
 const ALL = "All";
@@ -40,10 +40,10 @@ const COLUMNS: DataColumn<ClaimRow>[] = [
       </span>
     ),
   },
-  { key: "stated", label: "Stated", icon: <QuoteIcon />, numeric: false, width: 170 },
+  { key: "stated", label: "README says", icon: <QuoteIcon />, numeric: false, width: 170 },
   {
     key: "recomputed",
-    label: "Recomputed from files",
+    label: "Evidence files say",
     icon: <CalculatorIcon />,
     numeric: false,
     width: 400,
@@ -97,7 +97,7 @@ export function ClaimsTable({ rows }: { rows: ClaimRow[] }) {
             rows={shown}
             columns={COLUMNS}
             rowKey="id"
-            caption="Each claim, as stated and as recomputed from the files"
+            caption="Each claim, as the README states it and as the evidence files show it"
             itemName={{ one: "claim", other: "claims" }}
           />
         </div>

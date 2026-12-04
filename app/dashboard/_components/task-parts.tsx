@@ -37,13 +37,13 @@ export function GateExplorer({ gates, reason }: { gates: GateStep[]; reason: str
       {/* The title sits in the left column, so it shares a row with the selected gate's heading. */}
       <div className={styles.gateList}>
         <div className={styles.gateHead}>
-          <h2 className={styles.sectionTitle}>Gates</h2>
+          <h2 className={styles.sectionTitle}>Checks</h2>
         </div>
         <Stepper
           orientation="vertical"
-          label="Gates in pipeline order"
+          label="Checks, in order"
           current={current}
-          completeLabel="Every gate passed"
+          completeLabel="Passed every check"
           onStepSelect={setSelected}
           selected={selected}
           intro
@@ -69,15 +69,15 @@ export function GateExplorer({ gates, reason }: { gates: GateStep[]; reason: str
           )}
         </div>
         <p className={styles.meta}>
-          Click a passed gate on the left to see what it recorded. Long lists are shortened here; the full record is in
-          the task&apos;s validation_report.json.
+          Click a check on the left to see what it recorded. Long lists are cut short here; the full record is in the
+          task&apos;s validation_report.json.
         </p>
         <JsonExplorer
           key={gate.key}
-          data={(gate.record ?? { note: "This gate did not run." }) as JsonValue}
+          data={(gate.record ?? { note: "This check did not run." }) as JsonValue}
           rootName={gate.key}
           defaultDepth={2}
-          title={`Evidence for ${gate.label}`}
+          title={`What ${gate.label} recorded`}
           className="max-w-none"
         />
       </div>
@@ -175,7 +175,7 @@ export function AcceptanceTable({ rows }: { rows: { id: string; text: string; te
         { key: "count", label: "Tests", numeric: true, sortable: true, width: 80 },
         {
           key: "testList",
-          label: "Tagged tests",
+          label: "Tests for it",
           render: (_, r) => (
             <span style={{ fontFamily: "ui-monospace, monospace", fontSize: "var(--text-xs)" }}>
               {r.tests.length ? r.tests.join(", ") : "None"}
@@ -194,17 +194,17 @@ export function MutationTable({ rows }: { rows: { id: string; desc: string; kill
     <SortableDataTable
       rows={rows}
       rowKey="id"
-      caption="Mutants and whether the tests caught them"
-      itemName={{ one: "mutant", other: "mutants" }}
+      caption="Planted bugs and whether the tests caught them"
+      itemName={{ one: "bug", other: "bugs" }}
       columns={[
-        { key: "id", label: "Mutant", sortable: true, width: 220 },
+        { key: "id", label: "Bug", sortable: true, width: 220 },
         { key: "desc", label: "What it breaks" },
         {
           key: "killed",
           label: "Caught",
           sortable: true,
           width: 110,
-          render: (v) => (v ? <Badge tone="success" dot>Caught</Badge> : <Badge color="sky" dot>Survived</Badge>),
+          render: (v) => (v ? <Badge tone="success" dot>Caught</Badge> : <Badge color="sky" dot>Missed</Badge>),
         },
       ]}
     />

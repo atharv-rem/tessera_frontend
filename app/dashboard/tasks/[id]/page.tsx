@@ -93,8 +93,8 @@ async function Task({ params }: { params: PageProps<"/dashboard/tasks/[id]">["pa
           <StatsBand
             label="Test counts"
             stats={[
-              { label: "Fail-to-pass tests", value: t.f2pCount ?? 0 },
-              { label: "Pass-to-pass tests", value: t.p2pCount ?? 0 },
+              { label: "Feature tests", value: t.f2pCount ?? 0, caption: "Fail before the fix, pass after" },
+              { label: "Existing tests", value: t.p2pCount ?? 0, caption: "Must keep passing" },
               { label: "Requirements", value: t.acceptance.length },
             ]}
           />
@@ -103,7 +103,7 @@ async function Task({ params }: { params: PageProps<"/dashboard/tasks/[id]">["pa
         </div>
       ) : (
         <EmptyState
-          title="No packaged tests"
+          title="No tests saved"
           description="Rejected tasks are never packaged, so their tests were not kept."
         />
       ),
@@ -113,11 +113,11 @@ async function Task({ params }: { params: PageProps<"/dashboard/tasks/[id]">["pa
   if (ran(gate("G6")?.status)) {
     tabs.push({
       value: "mutation",
-      label: "Mutation",
+      label: "Planted bugs",
       content: t.mutations.length ? (
         <MutationTable rows={t.mutations} />
       ) : (
-        <EmptyState title="No mutants recorded" description="G6 ran but saved no mutant outcomes." />
+        <EmptyState title="No planted bugs recorded" description="G6 ran but saved no results." />
       ),
     });
   }
@@ -128,10 +128,10 @@ async function Task({ params }: { params: PageProps<"/dashboard/tasks/[id]">["pa
       content: (
         <div className={styles.stack}>
           <StatsBand
-            label="Harbor rewards"
+            label="Harbor scores"
             stats={[
-              { label: "nop reward", caption: "Must be 0.0", ...rewardStat(c.harbor?.nop) },
-              { label: "oracle reward", caption: "Must be 1.0", ...rewardStat(c.harbor?.oracle) },
+              { label: "Do-nothing score", caption: "Must be 0.0", ...rewardStat(c.harbor?.nop) },
+              { label: "Right-answer score", caption: "Must be 1.0", ...rewardStat(c.harbor?.oracle) },
             ]}
           />
           {t.harborRuns.length ? (
@@ -158,14 +158,14 @@ async function Task({ params }: { params: PageProps<"/dashboard/tasks/[id]">["pa
         <StatsBand
           label="Blind solve results"
           stats={[
-            { label: "Reward", ...rewardStat(c.g7.reward) },
-            { label: "Fail-to-pass passed", value: c.g7.f2pPassed ?? 0, suffix: `of ${c.g7.f2pTotal ?? 0}` },
-            { label: "Regression failures", value: c.g7.regressions ?? 0 },
+            { label: "Score", ...rewardStat(c.g7.reward) },
+            { label: "Feature tests passed", value: c.g7.f2pPassed ?? 0, suffix: `of ${c.g7.f2pTotal ?? 0}` },
+            { label: "Existing tests broken", value: c.g7.regressions ?? 0 },
             { label: "Attempts", value: c.g7.attempts },
           ]}
         />
       ) : (
-        <EmptyState title="No solver result" description="G7 ran but saved no grading." />
+        <EmptyState title="No solver result" description="G7 ran but saved no score." />
       ),
     });
   }
@@ -219,8 +219,8 @@ async function Task({ params }: { params: PageProps<"/dashboard/tasks/[id]">["pa
       {repairs.length ? (
         <Section title="Repair history">
           <p className={styles.meta} style={{ marginBottom: 8 }}>
-            When a check failed, the pipeline sent the error back to the model and ran the checks again. Quoted from
-            run.log; click a line to see it in place.
+            When a check failed, the pipeline showed the error to the model, let it fix the task, and ran the checks again.
+            Lines are quoted from run.log; click one to see it in the full log.
           </p>
           <ol className={styles.repairList}>
             {repairs.map((r) => (
@@ -242,7 +242,7 @@ async function Task({ params }: { params: PageProps<"/dashboard/tasks/[id]">["pa
         </Section>
       ) : null}
 
-      <section className={styles.card} aria-label="Gates" id="gates" style={{ scrollMarginTop: 16 }}>
+      <section className={styles.card} aria-label="Checks" id="gates" style={{ scrollMarginTop: 16 }}>
         <GateExplorer
           reason={c.reason}
           gates={c.gates.map((g) => ({ key: g.key, label: g.label, status: g.status, record: trimForViewer(g.record) }))}
