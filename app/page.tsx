@@ -14,6 +14,7 @@ import { ThemeToggle } from "./dashboard/_components/theme";
 import { Mascot } from "./_home/mascot";
 import { SiteFooter } from "./_home/site-footer";
 import { RepoWindow } from "./_home/repo-window";
+import { RunCommand } from "./_home/run-command";
 import { repoTreeOptions } from "./_home/repo-tree-options";
 import HowItWorks from "./_pipeline/how-it-works";
 import ScrollQuote from "./scroll-quote";
@@ -115,6 +116,7 @@ export default function Home() {
           <h1 className="hero-title text-center font-display">
             <TypedText lines={["Verified coding", "tasks for AI agents"]} />
           </h1>
+          <RunCommand />
           <div className="hero-window">
             <Mascot className="hero-mascot" />
             <RepoWindow preloadedData={preloadFileTree(repoTreeOptions)} className="relative z-[1] size-full" />

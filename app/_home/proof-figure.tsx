@@ -11,33 +11,25 @@ const BLUE = { light: "#7cc6fa", dark: "#1d5ef7" } as const;
 
 /**
  * One headline result's figure: a Linejig line drawing served from public/figures (see public/figures/shared.js).
- * The frame loads when the card first scrolls into view, so its build-up intro plays as it is seen. It follows the
+ * The frame loads with the page and opens already built (intro=none), so it is there when scrolled to. It follows the
  * dark-mode toggle (its colour is the mascot's: light blue by day, deep blue at night), and a click on it that misses the figure's hero part opens the card's page, as the card would.
  */
 export function ProofFigure({ id, href, title, className }: { id: string; href: string; title: string; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
+  const near = useRef(false);
   const [src, setSrc] = useState<string | null>(null);
   const dark = useDarkMode();
   const theme = dark ? "dark" : "light";
   const router = useRouter();
 
   useEffect(() => {
-    const el = box.current;
-    if (!el || src) return;
-    const seen = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        seen.disconnect();
-        const q = new URLSearchParams({ f: id, embed: "1", theme, plate: PLATE, brand: BLUE[theme].slice(1) });
-        setSrc(`/figures/index.html?${q}`);
-      },
-      { threshold: 0.35 },
-    );
-    seen.observe(el);
-    return () => seen.disconnect();
-  }, [id, src, theme]);
+    // Read from the page itself: during hydration useDarkMode still says light.
+    const now = document.documentElement.classList.contains("dark") ? "dark" : "light";
+    const q = new URLSearchParams({ f: id, embed: "1", intro: "none", theme: now, plate: PLATE, brand: BLUE[now].slice(1) });
+    setSrc(`/figures/index.html?${q}`);
+  }, [id]);
 
   useEffect(() => {
     const paint = () => {
@@ -51,6 +43,8 @@ export function ProofFigure({ id, href, title, className }: { id: string; href: 
         ready.current = true;
         paint();
       }
+      // Drawn once while off screen: stop there until the card comes near.
+      if (e.data?.type === "drawn" && !near.current) frame.current?.contentWindow?.postMessage({ type: "pause" }, location.origin);
       if (e.data?.type === "tessera:open") router.push(href);
     };
     addEventListener("message", onMessage);
@@ -62,9 +56,13 @@ export function ProofFigure({ id, href, title, className }: { id: string; href: 
   useEffect(() => {
     const el = box.current;
     if (!el || !src) return;
-    const shown = new IntersectionObserver(([entry]) => {
-      frame.current?.contentWindow?.postMessage({ type: entry.isIntersecting ? "resume" : "pause" }, location.origin);
-    });
+    const shown = new IntersectionObserver(
+      ([entry]) => {
+        near.current = entry.isIntersecting;
+        frame.current?.contentWindow?.postMessage({ type: entry.isIntersecting ? "resume" : "pause" }, location.origin);
+      },
+      { rootMargin: "200px" },
+    );
     shown.observe(el);
     return () => shown.disconnect();
   }, [src]);

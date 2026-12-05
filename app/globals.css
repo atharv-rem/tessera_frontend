@@ -307,31 +307,32 @@ html.dark .nav-glass:hover {
   /* Slightly see-through: only the frame is tinted, the panels sit on it. The
      blur keeps the code readable over the sky. */
   backdrop-filter: blur(10px);
-  /* The dark layout in negative: a white window and editor, with the sidebar
+  /* The dark layout in negative: a pale sky window and editor, tinted from the
+     blue behind it, with the sidebar
      and the open tab as tinted panels. */
   color-scheme: light;
-  --win-chrome: rgb(255 255 255 / 0.82);
-  --win-tree: rgb(15 23 42 / 0.025);
+  --win-chrome: rgb(230 241 250 / 0.9);
+  --win-tree: rgb(9 58 99 / 0.045);
   --win-code: transparent;
-  --win-tab: rgb(15 23 42 / 0.04);
-  --win-tab-shadow: inset 0 0 0 1px rgb(15 23 42 / 0.07);
-  --win-field: rgb(255 255 255 / 0.6);
-  --win-fg: #18181b;
-  --win-muted: #55555e;
-  --win-faint: #71717a;
-  --win-border: rgb(15 23 42 / 0.12);
-  --win-hover: rgb(15 23 42 / 0.03);
-  --win-selected: rgb(15 23 42 / 0.055);
-  --win-focus: rgb(15 23 42 / 0.25);
-  /* The terminal (app/_home/repo-terminal.tsx) takes Tessera's own terminal
-     palette, factory/ui.py in the Tessera repo: pink #FF3D7F and warm
-     neutrals. That palette is for a dark terminal, so by day the text, ok and
-     bad colours are darkened to read on white; the pink stays. */
-  --term-accent: #ff3d7f;
+  --win-tab: rgb(9 58 99 / 0.07);
+  --win-tab-shadow: inset 0 0 0 1px rgb(9 58 99 / 0.11);
+  --win-field: rgb(255 255 255 / 0.65);
+  --win-fg: #12202e;
+  --win-muted: #47586a;
+  --win-faint: #64768a;
+  --win-border: rgb(9 58 99 / 0.16);
+  --win-hover: rgb(9 58 99 / 0.055);
+  --win-selected: rgb(9 58 99 / 0.1);
+  --win-focus: rgb(9 58 99 / 0.35);
+  /* The terminal (app/_home/repo-terminal.tsx). By day it is in the sky's
+     blues, with the same accent as the command above the window; ok and bad
+     are darkened to read on the pale window. At night it takes Tessera's own
+     pink palette (below). */
+  --term-accent: #2e9fe0;
   --term-fg: var(--win-fg);
-  --term-dim: #7a7376;
-  --term-muted: #a39b9e;
-  --term-divider: #f2a9c1;
+  --term-dim: #64768a;
+  --term-muted: #93a6b8;
+  --term-divider: #9fd0f0;
   --term-ok: #15803d;
   --term-bad: #d92d2a;
   /* A thin, faint band of glass around the window. Drawn as
@@ -412,6 +413,40 @@ html.dark .sky-frame {
 .hero-body {
   gap: clamp(32px, 5svh, 56px);
   padding: clamp(150px, 22svh, 230px) clamp(12px, 4cqw, 64px) 0;
+}
+
+/* The copyable command above the repo window (app/_home/run-command.tsx), in
+   the window's colours. The space under it leaves room for the mascot. */
+.run-command {
+  margin-bottom: clamp(8px, 2svh, 24px);
+}
+
+.run-pill {
+  /* The prompt and the copy button: a light sky blue by day, pink at night. */
+  --run-accent: #2e9fe0;
+  background: rgb(230 241 250 / 0.92);
+  color: #25709f;
+  box-shadow:
+    0 0 0 4px rgb(255 255 255 / 0.28),
+    0 16px 40px -12px rgb(9 58 99 / 0.45);
+}
+
+html.dark .run-pill {
+  --run-accent: #ff3d7f;
+  background: rgb(15 15 15 / 0.82);
+  color: #ece6e8;
+  box-shadow:
+    0 0 0 4px rgb(255 255 255 / 0.07),
+    0 16px 40px -12px rgb(0 0 0 / 0.5);
+}
+
+/* A long command fades out where it runs on. */
+.run-text {
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+}
+
+.run-note {
+  text-shadow: 0 1px 3px rgb(var(--ink-shadow) / 0.7);
 }
 
 .hero-title {
@@ -832,7 +867,7 @@ section:has(> div > .check-stacks) {
 @media (hover: none), (max-width: 767px) {
   .repo-window {
     backdrop-filter: none;
-    --win-chrome: rgb(255 255 255 / 0.9);
+    --win-chrome: rgb(230 241 250 / 0.95);
   }
 
   html.dark .repo-window {
