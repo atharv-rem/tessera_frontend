@@ -127,7 +127,7 @@ export function ProofNumbers() {
               <div className="group relative flex h-full flex-col gap-5 rounded-[18px] bg-white p-5 ring-1 ring-neutral-200 ring-inset [&_a:focus-visible>span]:outline-2 [&_a:focus-visible>span]:outline-offset-2 [&_a:focus-visible>span]:outline-neutral-900 sm:p-7 lg:gap-3 lg:p-6 2xl:flex-row 2xl:items-center 2xl:gap-7">
                 <ProofReveal
                   as="div"
-                  className="bento-box bento-art relative h-[230px] shrink-0 lg:h-auto lg:min-h-0 lg:flex-1 2xl:w-[45%] 2xl:flex-none 2xl:self-stretch"
+                  className="b-reveal bento-box bento-art relative h-[230px] shrink-0 lg:h-auto lg:min-h-0 lg:flex-1 2xl:w-[45%] 2xl:flex-none 2xl:self-stretch"
                 >
                   <FigureProbe>
                     <HeadlineFigure id={h.key} tiles={h.tiles} title={figureTitle[h.key]} />

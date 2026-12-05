@@ -2,7 +2,7 @@
  * The evidence bento under the headline results: seven figures from the run,
  * each with a small isometric line drawing made from its own data. Server
  * component; the drawings are plain SVG, animated by CSS (.bento-box in
- * globals.css) once ProofReveal sees the box.
+ * globals.css) once ProofReveal sees the card.
  */
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
@@ -326,7 +326,10 @@ function BentoCard({ card }: { card: Card }) {
           aria-label={card.means}
           className={`bento-art relative shrink-0 ${card.live ? "flex items-center justify-center" : ""} ${tall ? "h-[360px] lg:h-auto lg:min-h-[420px] lg:flex-1" : wide ? "h-[260px] sm:h-full sm:min-h-[300px] sm:w-[52%]" : "h-[280px]"}`}
         >
-          {card.live ? card.art : <FigureProbe>{card.art}</FigureProbe>}
+          {/* Each drawing comes in when its own card is scrolled to, so a tall single column on a phone still plays. */}
+          <ProofReveal as="div" className={`b-reveal size-full ${card.live ? "flex items-center justify-center" : ""}`}>
+            {card.live ? card.art : <FigureProbe>{card.art}</FigureProbe>}
+          </ProofReveal>
         </div>
         <div className={`flex min-w-0 flex-col px-6 pb-6 sm:px-7 sm:pb-7 ${tall ? "" : "flex-1"} ${wide ? "pt-2 sm:justify-center sm:py-7 sm:pl-2" : "pt-2"}`}>
           <Figure value={card.value} />
@@ -452,8 +455,8 @@ export function EvidenceBento() {
 
   return (
     <section aria-labelledby="evidence-title" className="below-fold [--below-fold-h:3200px] lg:[--below-fold-h:1500px] w-full border-b border-neutral-200 bg-white px-5 py-16 sm:px-10 sm:py-24 lg:px-16">
-      {/* No box of its own: ProofReveal only holds the drawings' entrance until the cards are scrolled to. */}
-      <ProofReveal as="div" className="bento-box">
+      {/* No box of its own: it only sets the drawings' colours. Each card holds its own entrance (ProofReveal). */}
+      <div className="bento-box">
         <div>
           <h2 id="evidence-title" className="font-display text-[clamp(2rem,4.4vw,3.5rem)] leading-[1.02] tracking-[-0.01em] text-neutral-900">
             <span className="block">Computed from</span>{" "}
@@ -468,7 +471,7 @@ export function EvidenceBento() {
             <BentoCard key={card.key} card={card} />
           ))}
         </ul>
-      </ProofReveal>
+      </div>
     </section>
   );
 }
