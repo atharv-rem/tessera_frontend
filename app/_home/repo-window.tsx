@@ -129,7 +129,10 @@ export function RepoWindow({ preloadedData, className }: { preloadedData: FileTr
       {/* --win-foot is the part of the window the next section covers (see
           .hero-window): the terminal ends above it, so its newest line shows. */}
       <section className="flex min-h-0 min-w-0 flex-1 flex-col pb-(--win-foot)" aria-label="Open file">
-        <div role="tablist" aria-label="Open files" className="flex h-10 shrink-0 items-center gap-1 overflow-x-auto px-2 pt-1">
+        {/* A group, not a tablist: the strip also holds the tree toggle, each
+            file's close button and the replay button, and a tablist may only
+            contain tabs. The file or terminal on show is marked aria-current. */}
+        <div role="group" aria-label="Open files" className="flex h-10 shrink-0 items-center gap-1 overflow-x-auto px-2 pt-1">
           <button
             type="button"
             onClick={() => setTreeOpen((o) => !o)}
@@ -142,8 +145,7 @@ export function RepoWindow({ preloadedData, className }: { preloadedData: FileTr
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={showTerminal}
+            aria-current={showTerminal ? "true" : undefined}
             title="Terminal"
             onClick={() => setActive(TERMINAL)}
             className={`flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors ${showTerminal ? "bg-(--win-tab) text-(--win-fg) shadow-(--win-tab-shadow)" : "text-(--win-muted) hover:text-(--win-fg)"}`}
@@ -160,8 +162,7 @@ export function RepoWindow({ preloadedData, className }: { preloadedData: FileTr
               >
                 <button
                   type="button"
-                  role="tab"
-                  aria-selected={selected}
+                  aria-current={selected ? "true" : undefined}
                   title={path}
                   onClick={() => setActive(path)}
                   className="flex h-full min-w-0 cursor-pointer items-center gap-1.5 pr-7 pl-2.5"
@@ -200,10 +201,10 @@ export function RepoWindow({ preloadedData, className }: { preloadedData: FileTr
 
         {/* The terminal stays mounted behind the code, so it keeps its place
             (paused, as it is out of view) while a file is open. */}
-        <div className={`min-h-0 flex-1 overflow-hidden rounded-xl bg-(--win-code) ${showTerminal ? "" : "hidden"}`} role="tabpanel">
+        <div className={`min-h-0 flex-1 overflow-hidden rounded-xl bg-(--win-code) ${showTerminal ? "" : "hidden"}`}>
           <RepoTerminal replays={replays} />
         </div>
-        <div className={`min-h-0 flex-1 overflow-auto rounded-xl bg-(--win-code) ${showTerminal ? "hidden" : ""}`} role="tabpanel">
+        <div className={`min-h-0 flex-1 overflow-auto rounded-xl bg-(--win-code) ${showTerminal ? "hidden" : ""}`}>
           {active && contents !== undefined ? (
             <File
               file={{ name: basename(active), contents }}

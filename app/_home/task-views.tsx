@@ -14,8 +14,8 @@ type Props = { children?: ReactNode };
 const markdown = {
   // The sheet already shows the task's title above the file.
   h1: () => null,
-  h2: ({ children }: Props) => <h5 className={`mt-6 border-t pt-4 text-[14px] font-semibold text-neutral-900 first:mt-0 ${line}`}>{children}</h5>,
-  h3: ({ children }: Props) => <h6 className="mt-4 text-[13.5px] font-semibold text-neutral-900">{children}</h6>,
+  h2: ({ children }: Props) => <h3 className={`mt-6 border-t pt-4 text-[14px] font-semibold text-neutral-900 first:mt-0 ${line}`}>{children}</h3>,
+  h3: ({ children }: Props) => <h4 className="mt-4 text-[13.5px] font-semibold text-neutral-900">{children}</h4>,
   p: ({ children }: Props) => <p className="mt-3">{children}</p>,
   ul: ({ children }: Props) => <ul className="mt-3 list-disc space-y-1.5 pl-5">{children}</ul>,
   ol: ({ children }: Props) => <ol className="mt-3 list-decimal space-y-1.5 pl-5">{children}</ol>,

@@ -33,6 +33,7 @@ import { claimsBand, proofNumbers, rejectedCards, selfRepair, showcase, verified
 import { logLines } from "@/app/dashboard/_lib/run-log";
 import { timeline } from "@/app/dashboard/_lib/timeline";
 import { mutationRows } from "@/app/dashboard/_lib/tessera";
+import { whenToUse } from "./agent-text";
 import { SITE_URL, STATIC_TWINS, mdPath } from "./dualmark";
 
 /* ------------------------------------------------------------ helpers */
@@ -506,6 +507,7 @@ export function llmsTxt() {
     description:
       "Tessera generates fresh coding tasks for AI agents from real repos and proves every one valid. This dashboard shows one pipeline run and the evidence behind it.",
     sections: [
+      whenToUse(SITE_URL),
       {
         title: "Pages",
         links: STATIC_TWINS.map((p) => ({ title: p.title, href: `${SITE_URL}${mdPath(p.path)}`, description: p.description })),

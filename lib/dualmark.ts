@@ -5,7 +5,7 @@
  * Used for absolute links in /llms.txt. Defaults to production; set SITE_URL
  * (no trailing slash) to point somewhere else.
  */
-export const SITE_URL = (process.env.SITE_URL ?? "https://tessera1.vercel.app").replace(/\/+$/, "");
+export const SITE_URL = (process.env.SITE_URL ?? "https://tessera.atharv.site").replace(/\/+$/, "");
 
 /** Pages that have a markdown twin. Every HTML page needs one: AI bots are sent to the twin. */
 export const STATIC_TWINS = [

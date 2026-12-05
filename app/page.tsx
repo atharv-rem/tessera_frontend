@@ -50,9 +50,21 @@ function structuredData() {
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
 
+/* The sky is the page's largest paint, but as a CSS background the browser only
+   finds it once the stylesheet has loaded. A preload in <head> starts it with the
+   HTML. Light is the default theme (dark is opted into, see theme-script.ts), so
+   the light sky is the one preloaded; the media queries match the portrait
+   breakpoint in globals.css, so each screen fetches only the copy it shows. */
+const PORTRAIT = "(max-aspect-ratio: 4/5)";
+
 export default function Home() {
   return (
     <main className="home w-full">
+      {/* Rendered as elements, not ReactDOM.preload(): with Cache Components a
+          preload() call from a server component only reaches the RSC payload,
+          not the prerendered <head>. React hoists these links into <head>. */}
+      <link rel="preload" as="image" href="/hero-sky.webp" fetchPriority="high" media={`not all and ${PORTRAIT}`} />
+      <link rel="preload" as="image" href="/hero-sky-portrait.webp" fetchPriority="high" media={PORTRAIT} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData() }} />
       <section className="hero keep-palette relative isolate w-full bg-[#3d9ed6] text-white dark:bg-[#1c1c1c]">
         <div aria-hidden className="hero-clouds">
