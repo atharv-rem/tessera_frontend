@@ -53,6 +53,7 @@ export default function Cost() {
           defaultSort={{ key: "calls", direction: "desc" }}
           minWidth={1080}
           bare
+          scrollOnPhone
           columns={[
             { key: "model", label: "Model", icon: <CpuIcon />, sortable: true, format: "model" },
             { key: "calls", label: "Calls", icon: <ActivityIcon />, sortable: true, numeric: true, format: "int" },

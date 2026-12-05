@@ -82,7 +82,7 @@ export function ClaimsTable({ rows }: { rows: ClaimRow[] }) {
 
   return (
     <div className={styles.stack}>
-      <div className={styles.filterBar} data-empty={filters.length ? undefined : ""}>
+      <div className={`${styles.filterBar} ${styles.filterBarLine}`} data-empty={filters.length ? undefined : ""}>
         <FilterToolbar
           filters={filters}
           onRemove={(id) => setFilters((f) => f.filter((x) => x.id !== id))}
@@ -92,11 +92,12 @@ export function ClaimsTable({ rows }: { rows: ClaimRow[] }) {
       </div>
       {shown.length ? (
         // The table draws its own border, so it sits on the page without a card around it.
-        <div className={`${styles.tableBare} ${styles.freezeFirst}`} style={{ "--table-min": "960px" } as React.CSSProperties}>
+        <div className={`${styles.tableBare} ${styles.freezeFirst} ${styles.freezeOnPhone} ${styles.claimTable}`} style={{ "--table-min": "960px" } as React.CSSProperties}>
           <SortableDataTable
             rows={shown}
             columns={COLUMNS}
             rowKey="id"
+            fold={false}
             caption="Each claim, as the README states it and as the evidence files show it"
             itemName={{ one: "claim", other: "claims" }}
           />

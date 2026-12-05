@@ -15,6 +15,7 @@ import {
   TypeIcon,
   WrenchIcon,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import {
@@ -54,6 +55,7 @@ const shortModule = (m: string) => m.replace(/^src\/click\//, "");
 
 export function CandidatesTable({ rows, variant }: Props) {
   const [filters, setFilters] = useState<FilterChip[]>([]);
+  const router = useRouter();
 
   // Each filter field reads one property; chips carry the option's label.
   const defs = useMemo(() => {
@@ -241,7 +243,7 @@ export function CandidatesTable({ rows, variant }: Props) {
       {shown.length ? (
         // The table draws its own border, so it sits on the page without a card around it.
         <div
-          className={`${styles.tableBare} ${styles.freezeFirst}`}
+          className={`${styles.tableBare} ${styles.freezeFirst} ${styles.freezeOnPhone}`}
           style={
             {
               "--table-min": variant === "all" ? "1610px" : "1580px",
@@ -252,6 +254,13 @@ export function CandidatesTable({ rows, variant }: Props) {
             rows={shown}
             columns={columns}
             rowKey="short"
+            fold={false}
+            // The task pill stays a real link for keyboards; this makes the rest of the row open it too.
+            onRowOpen={(r, e) => {
+              const href = `/dashboard/tasks/${r.short}`;
+              if (e.metaKey || e.ctrlKey || e.shiftKey) window.open(href, "_blank", "noopener");
+              else router.push(href);
+            }}
             caption={
               variant === "all" ? "All candidate tasks" : "Accepted tasks"
             }

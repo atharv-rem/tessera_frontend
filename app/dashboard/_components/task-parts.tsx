@@ -163,27 +163,34 @@ export const TestFiles = dynamic(() => importViewers().then((m) => m.TestFiles),
   loading: () => <Skeleton lines={8} label="Loading the test files" />,
 });
 
+/** Requirement text marks code with backticks. */
+const withCode = (text: string) => text.split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part));
+
 export function AcceptanceTable({ rows }: { rows: { id: string; text: string; tests: string[] }[] }) {
   return (
-    <SortableDataTable
-      rows={rows.map((r) => ({ ...r, count: r.tests.length, testList: r.tests.join(", ") }))}
-      rowKey="id"
-      caption="Requirements and the tests tagged with them"
-      columns={[
-        { key: "id", label: "Requirement", sortable: true, width: 110 },
-        { key: "text", label: "What it asks for" },
-        { key: "count", label: "Tests", numeric: true, sortable: true, width: 80 },
-        {
-          key: "testList",
-          label: "Tests for it",
-          render: (_, r) => (
-            <span style={{ fontFamily: "ui-monospace, monospace", fontSize: "var(--text-xs)" }}>
-              {r.tests.length ? r.tests.join(", ") : "None"}
-            </span>
-          ),
-        },
-      ]}
-    />
+    // On phones it scrolls sideways as a table, with the requirement id staying put.
+    <div className={`${styles.reqTable} ${styles.freezeOnPhone}`}>
+      <SortableDataTable
+        rows={rows.map((r) => ({ ...r, count: r.tests.length, testList: r.tests.join(", ") }))}
+        rowKey="id"
+        fold={false}
+        caption="Requirements and the tests tagged with them"
+        columns={[
+          { key: "id", label: "ID", sortable: true, width: 110 },
+          { key: "text", label: "What it asks for", render: (_, r) => <span>{withCode(r.text)}</span> },
+          { key: "count", label: "Tests", numeric: true, sortable: true, width: 80 },
+          {
+            key: "testList",
+            label: "Tests for it",
+            render: (_, r) => (
+              <span className={styles.testNames}>
+                {r.tests.length ? r.tests.map((name) => <span key={name}>{name}</span>) : "None"}
+              </span>
+            ),
+          },
+        ]}
+      />
+    </div>
   );
 }
 
@@ -191,23 +198,27 @@ export function AcceptanceTable({ rows }: { rows: { id: string; text: string; te
 
 export function MutationTable({ rows }: { rows: { id: string; desc: string; killed: boolean }[] }) {
   return (
-    <SortableDataTable
-      rows={rows}
-      rowKey="id"
-      caption="Planted bugs and whether the tests caught them"
-      itemName={{ one: "bug", other: "bugs" }}
-      columns={[
-        { key: "id", label: "Bug", sortable: true, width: 220 },
-        { key: "desc", label: "What it breaks" },
-        {
-          key: "killed",
-          label: "Caught",
-          sortable: true,
-          width: 110,
-          render: (v) => (v ? <Badge tone="success" dot>Caught</Badge> : <Badge color="sky" dot>Missed</Badge>),
-        },
-      ]}
-    />
+    // On phones it scrolls sideways as a table. The bug id column is too wide to freeze there.
+    <div className={`${styles.tableBare} ${styles.bugTable}`} style={{ "--table-min": "720px" } as React.CSSProperties}>
+      <SortableDataTable
+        rows={rows}
+        rowKey="id"
+        fold={false}
+        caption="Planted bugs and whether the tests caught them"
+        itemName={{ one: "bug", other: "bugs" }}
+        columns={[
+          { key: "id", label: "Bug", sortable: true, width: 220 },
+          { key: "desc", label: "What it breaks" },
+          {
+            key: "killed",
+            label: "Caught",
+            sortable: true,
+            width: 110,
+            render: (v) => (v ? <Badge tone="success" dot>Caught</Badge> : <Badge color="sky" dot>Missed</Badge>),
+          },
+        ]}
+      />
+    </div>
   );
 }
 

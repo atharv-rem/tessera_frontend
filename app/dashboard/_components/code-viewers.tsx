@@ -78,6 +78,9 @@ export function PatchView({ patch }: { patch: string }) {
 
 /* ------------------------------------------------------------ tests */
 
+/* On phones the file name starts on the same line as the requirements table's first column. */
+const testFileCss = "@media (max-width: 620px) { [data-diffs-header='default'] { padding-inline: 12px; } }";
+
 export function TestFiles({ files }: { files: { name: string; contents: string }[] }) {
   const mounted = useMounted();
   const theme = useDarkMode() ? "dark" : "light";
@@ -85,7 +88,9 @@ export function TestFiles({ files }: { files: { name: string; contents: string }
   return (
     <div className={styles.stack}>
       {files.map((f) => (
-        <File key={f.name} file={{ name: f.name, contents: f.contents }} options={{ themeType: theme }} />
+        <div key={f.name} className={styles.testFile}>
+          <File file={{ name: f.name, contents: f.contents }} options={{ themeType: theme, unsafeCSS: testFileCss }} />
+        </div>
       ))}
     </div>
   );

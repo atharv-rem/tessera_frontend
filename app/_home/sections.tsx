@@ -11,7 +11,7 @@ import { ProofReveal } from "./proof-reveal";
 import { SolidLink } from "./solid-link";
 import { RejectedPanel } from "./rejected-panel";
 import { TaskExplorer } from "./task-explorer";
-import { ChecksView, DiffView, InstructionView, TestsView } from "./task-views";
+import { InstructionView } from "./task-views";
 
 /** Arc components read their tokens from .arc; keep the site's typefaces inside them. */
 const arcFonts = {
@@ -105,12 +105,14 @@ function Arms() {
 export function ProofNumbers() {
   const { headline, supporting } = metricsBoard();
   return (
-    <section aria-label="Run results" className={`${column} relative z-10 border-b border-neutral-200 bg-white`}>
+    // On wide screens the whole board is exactly one screen, like the quote above it: the cards share the height
+    // left over by the strip of supporting figures. Very short screens keep a readable minimum.
+    <section aria-label="Run results" className={`${column} relative z-10 border-b border-neutral-200 bg-white lg:flex lg:h-svh lg:min-h-[640px] lg:flex-col`}>
       <div
         data-arc-root
         // The theme script sets data-theme on it before hydration.
         suppressHydrationWarning
-        className={`arc ${pad} grid grid-cols-1 gap-4 pt-12 pb-4 sm:grid-cols-2 sm:pt-16 lg:pb-8 lg:auto-rows-fr lg:grid-cols-[minmax(0,1fr)_260px_minmax(0,1fr)] lg:gap-x-0 lg:gap-y-8 xl:grid-cols-[minmax(0,1fr)_340px_minmax(0,1fr)]`}
+        className={`arc ${pad} grid grid-cols-1 gap-4 pt-12 pb-4 sm:grid-cols-2 sm:pt-16 lg:min-h-0 lg:flex-1 lg:grid-rows-[repeat(2,minmax(0,1fr))] lg:pt-8 lg:pb-6 lg:grid-cols-[minmax(0,1fr)_260px_minmax(0,1fr)] lg:gap-x-0 lg:gap-y-8 xl:grid-cols-[minmax(0,1fr)_340px_minmax(0,1fr)]`}
         data-accent="neutral"
         style={arcFonts}
       >
@@ -122,15 +124,15 @@ export function ProofNumbers() {
 
         <ul className="contents">
           {headline.map((h) => (
-            <li key={h.key} className={seat[h.key]}>
+            <li key={h.key} className={`min-h-0 ${seat[h.key]}`}>
               {/* The whole card is one link (the stretched ::after below); the figure sits above it so it can be
                   turned and its hero part hovered and clicked, and a click that misses the hero opens the link too. */}
-              <div className="group relative flex h-full flex-col gap-5 rounded-[18px] bg-white p-5 ring-1 ring-neutral-200 ring-inset transition-shadow hover:shadow-[0_18px_40px_-20px_rgba(0,0,0,0.25)] hover:ring-neutral-400 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-neutral-900 sm:p-7 2xl:flex-row 2xl:items-center 2xl:gap-7">
+              <div className="group relative flex h-full flex-col gap-5 rounded-[18px] bg-white p-5 ring-1 ring-neutral-200 ring-inset transition-shadow hover:shadow-[0_18px_40px_-20px_rgba(0,0,0,0.25)] hover:ring-neutral-400 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-neutral-900 sm:p-7 lg:gap-3 lg:p-6 2xl:flex-row 2xl:items-center 2xl:gap-7">
                 <ProofFigure
                   id={h.key}
                   href={h.href}
                   title={figureTitle[h.key]}
-                  className="relative z-10 h-[170px] shrink-0 2xl:h-[190px] 2xl:w-[45%]"
+                  className="relative z-10 h-[170px] shrink-0 lg:h-auto lg:min-h-0 lg:flex-1 2xl:w-[45%] 2xl:flex-none 2xl:self-stretch"
                 />
                 <Link
                   href={h.href}
@@ -158,7 +160,7 @@ export function ProofNumbers() {
       </div>
 
       {/* The same side margins as the cards above, so their outer edges line up. */}
-      <div className={`${pad} pb-12 sm:pb-16`}>
+      <div className={`${pad} pb-12 sm:pb-16 lg:pb-8`}>
         <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-[18px] border border-neutral-200 bg-neutral-200 lg:grid-cols-4">
           {supporting.map((s) => (
             <li key={s.href}>
@@ -231,12 +233,10 @@ export function InsideOneTask() {
       diff: "solution/reference.patch",
       checks: "validation_report.json",
     },
-    views: {
-      instruction: <InstructionView source={t.instruction} />,
-      tests: <TestsView files={t.tests} />,
-      diff: <DiffView patch={t.patch} />,
-      checks: <ChecksView groups={t.groups} />,
-    },
+    instruction: <InstructionView source={t.instruction} />,
+    tests: t.tests.map(({ name, contents }) => ({ name, contents })),
+    patch: t.patch,
+    groups: t.groups,
   }));
   return (
     <section aria-labelledby="inside-title" className={`${column} ${pad} bg-white py-20 sm:py-24`}>

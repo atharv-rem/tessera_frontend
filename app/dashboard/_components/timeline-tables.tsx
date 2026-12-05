@@ -138,11 +138,12 @@ function FilteredTable<T extends Record<string, unknown>>({
       </div>
       {shown.length ? (
         // The table draws its own border, so it sits on the page without a card around it.
-        <div className={`${styles.tableBare} ${styles.freezeFirst}`} style={{ "--table-min": `${minWidth}px` } as React.CSSProperties}>
+        <div className={`${styles.tableBare} ${styles.freezeSecond}`} style={{ "--table-min": `${minWidth}px` } as React.CSSProperties}>
           <SortableDataTable
             rows={shown}
             columns={columns}
             rowKey={rowKey}
+            fold={false}
             caption={caption}
             defaultSort={{ key: "order", direction: "asc" }}
             itemName={itemName}

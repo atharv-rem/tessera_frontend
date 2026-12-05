@@ -342,7 +342,6 @@ export default function PipelineFlow({ results }: { results: RunResults }) {
   const sectionRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
-  const barRef = useRef<HTMLDivElement>(null);
   const [frame, setFrame] = useState<{ w: number; h: number } | null>(null);
 
   /* Draw the canvas larger than its layout size, as big as the screen height
@@ -383,8 +382,6 @@ export default function PipelineFlow({ results }: { results: RunResults }) {
         const tip = (travelled + frame.w * (0.25 + 0.75 * progress)) / scale;
         track.style.setProperty("--reveal", String(still.matches ? width : tip));
       }
-      if (barRef.current)
-        barRef.current.style.transform = `scaleX(${distance ? travelled / distance : 0})`;
     };
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(update);
@@ -457,11 +454,6 @@ export default function PipelineFlow({ results }: { results: RunResults }) {
               bgColor="var(--band)"
             />
           </ReactFlow>
-        </div>
-
-        {/* How far along the pipeline the reader is. */}
-        <div aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-neutral-200">
-          <div ref={barRef} className="h-full origin-left [transform:scaleX(0)] bg-neutral-900" />
         </div>
       </div>
     </section>

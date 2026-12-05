@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import type { CheckGroup } from "./home-data";
 import { SolidLink } from "./solid-link";
+import { ChecksView, DiffView, TestsView } from "./task-sheets";
 
 type Step = "instruction" | "tests" | "diff" | "checks";
 
@@ -13,8 +15,26 @@ export type ExplorerTask = {
   passed: number;
   total: number;
   files: Record<Step, string>;
-  views: Record<Step, ReactNode>;
+  /** Rendered on the server (it needs the markdown parser). */
+  instruction: ReactNode;
+  /** Raw files: their sheets are built here, only when shown. */
+  tests: { name: string; contents: string }[];
+  patch: string;
+  groups: CheckGroup[];
 };
+
+function Sheet({ task, step }: { task: ExplorerTask; step: Step }) {
+  switch (step) {
+    case "instruction":
+      return task.instruction;
+    case "tests":
+      return <TestsView files={task.tests} />;
+    case "diff":
+      return <DiffView patch={task.patch} />;
+    case "checks":
+      return <ChecksView groups={task.groups} />;
+  }
+}
 
 const STEPS: Step[] = ["instruction", "tests", "diff", "checks"];
 
@@ -148,7 +168,7 @@ export function TaskExplorer({ tasks, first }: { tasks: ExplorerTask[]; first: s
               tabIndex={0}
               className="sheet-fade min-h-0 flex-1 overflow-y-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900"
             >
-              {task.views[step]}
+              <Sheet task={task} step={step} />
             </div>
           </div>
         </div>

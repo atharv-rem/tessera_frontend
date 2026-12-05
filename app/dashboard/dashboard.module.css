@@ -30,7 +30,7 @@
   width: 100%;
   max-width: 1200px;
   margin-inline: auto;
-  padding: 32px clamp(16px, 4vw, 32px) 64px;
+  padding: 12px clamp(16px, 4vw, 32px) 64px;
   display: grid;
   gap: 24px;
   align-content: start;
@@ -64,8 +64,11 @@
 .ledeAction:has(> .downloadButton, > .statusPill) { margin-left: auto; }
 .ledeAction:has(> .downloadButton + .downloadButton) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 @media (max-width: 640px) {
-  .ledeRow { flex-direction: column; align-items: flex-start; }
+  /* About 20px of visible space between the toggle, title, description, buttons and cards. */
+  .page { padding-top: 4px; gap: 20px; }
+  .ledeRow { flex-direction: column; align-items: flex-start; gap: 12px; }
   .ledeAction { margin-block: 0; }
+  .ledeAction:has(> .downloadButton + .downloadButton, > .statusPill) { margin-left: 0; }
 }
 .meta { margin: 0; color: var(--text-muted); font-size: var(--text-sm); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .mono { font-family: var(--font-geist-mono, ui-monospace), ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; }
@@ -102,20 +105,72 @@
 .tableScroll :global(table) { min-width: var(--table-min, 960px); }
 .tableBare { overflow-x: auto; overscroll-behavior-x: contain; }
 .tableBare :global(table) { min-width: var(--table-min, 960px); }
-/* The task column stays put while the rest of the table scrolls sideways. Phones fold rows instead of scrolling. */
+/* The task column stays put while the rest of the table scrolls sideways. Most tables fold rows on phones instead. */
 @media (min-width: 621px) {
   .freezeFirst :global(table) :is(th, td):first-child { position: sticky; left: 0; z-index: 2; }
   .freezeFirst :global(table) th:first-child { z-index: 3; }
 }
+/* For a table that scrolls on phones too (fold={false}). */
+@media (max-width: 620px) {
+  .freezeOnPhone :global(table) :is(th, td):first-child { position: sticky; left: 0; z-index: 2; }
+  .freezeOnPhone :global(table) th:first-child { z-index: 3; }
+}
+/* Run timeline: the order column scrolls away and the second (task or model) stays at the left edge, on every screen. */
+.freezeSecond :global(table) :is(th, td):nth-child(2) { position: sticky; left: 0; z-index: 2; }
+.freezeSecond :global(table) th:nth-child(2) { z-index: 3; }
 /* No grey fill behind the sorted column (Task by default), so every column is the same white. */
-.freezeFirst > div { --column-tint: var(--surface); }
+.freezeFirst > div, .freezeSecond > div { --column-tint: var(--surface); }
 /* Arc's filter toolbar without its frame: the chips, Add filter and Clear all sit together on the left
    instead of at opposite ends of a mostly empty bar. */
 .filterBar > [role="group"] { min-height: 0; align-items: center; justify-content: flex-start; gap: 8px; padding: 0; border: 0; border-radius: 0; background: transparent; }
 .filterBar > [role="group"] > :first-child { flex: 0 1 auto; }
 /* With no chips the empty chip area still takes a gap, which would indent Add filter. */
 .filterBar[data-empty] > [role="group"] > :first-child { margin-right: -8px; }
+/* Arc stacks the toolbar on phones: keep the buttons on the left, and give the empty chip row no height. */
+@media (max-width: 520px) {
+  /* About 20px of visible space above and below the buttons: the description's line box adds some above. */
+  .page > div:has(> .filterBar) { margin-top: -6px; }
+  .filterBar { margin-bottom: 4px; }
+  .filterBar > [role="group"] { align-items: stretch; }
+  .filterBar > [role="group"] > :nth-child(2) { justify-content: flex-start; }
+  .filterBar[data-empty] > [role="group"] > :first-child { display: none; }
+  /* Claims audit has only the one short chip, so it shares the line with the buttons. */
+  .filterBar.filterBarLine > [role="group"] { flex-direction: row; align-items: center; }
+  .filterBar.filterBarLine > [role="group"] > :first-child { flex: 0 1 auto; }
+}
 .nowrap { white-space: nowrap; }
+/* Planted bugs: long descriptions keep clear of the row lines, and phones get a tighter bug column. */
+.bugTable :global(table) td { padding-block: 10px; }
+@media (max-width: 620px) {
+  .bugTable :global(table) col:first-child { width: 172px !important; }
+  .bugTable :global(table) td { padding-inline: 12px; font-size: var(--text-xs); }
+}
+/* Claims audit: on phones it scrolls sideways, with the claim narrow enough to stay put beside the other columns. */
+@media (max-width: 620px) {
+  .claimTable :global(table) { width: 670px; min-width: 100%; }
+  .claimTable :global(table) col:nth-child(1) { width: 160px !important; }
+  .claimTable :global(table) col:nth-child(2) { width: 140px !important; }
+  .claimTable :global(table) col:nth-child(3) { width: 260px !important; }
+  .claimTable :global(table) col:nth-child(4) { width: 110px !important; }
+  .claimTable :global(table) th button { padding-inline: 12px; }
+  .claimTable :global(table) td { padding: 10px 12px; font-size: var(--text-xs); vertical-align: top; overflow-wrap: anywhere; }
+}
+/* Requirements: one test name per line. On phones each text column is sized to fit beside the frozen id. */
+.reqTable { min-width: 0; }
+/* A test file sits in the same frame as the requirements table above it. */
+.testFile { min-width: 0; overflow: clip; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.reqTable :global(table) td { padding-block: 10px; }
+.testNames { display: grid; gap: 4px; font-family: var(--font-geist-mono, ui-monospace), ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--text-xs); }
+@media (max-width: 620px) {
+  .reqTable { container-type: inline-size; }
+  .reqTable :global(table) { width: calc(200cqw - 20px); min-width: 100%; }
+  .reqTable :global(table) col:nth-child(1) { width: 68px !important; }
+  .reqTable :global(table) col:nth-child(2) { width: calc(100cqw - 106px) !important; }
+  .reqTable :global(table) col:nth-child(3) { width: 88px !important; }
+  .reqTable :global(table) col:nth-child(4) { width: calc(100cqw - 70px) !important; }
+  .reqTable :global(table) th button { padding-inline: 12px; }
+  .reqTable :global(table) td { padding-inline: 12px; font-size: var(--text-xs); vertical-align: top; }
+}
 .modelName { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .modelName > svg { flex: none; }
 
@@ -228,7 +283,8 @@
 .gateList.gateList li:not(:last-child) { padding-bottom: var(--space-3); }
 .taskPage .prose > :first-child { margin-top: 0; }
 
-.stack { display: grid; gap: 16px; }
+/* minmax(0, 1fr) keeps a wide child (a table, a code viewer) from stretching the column past a phone's width. */
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px 24px; margin: 0; }
 .facts dt { font-size: var(--text-xs); color: var(--text-muted); }
 .facts dd { margin: 2px 0 0; font-size: var(--text-base); font-variant-numeric: tabular-nums; }
@@ -270,7 +326,15 @@
 .rejectedLink:focus-visible { outline: none; }
 .rejectedReason { margin: 8px 0 0; color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.45; overflow-wrap: anywhere; }
 /* The margin pins the check to the bottom, so cards in a row line up. */
-.rejectedCheck { margin-top: auto; padding-top: 12px; }
+.rejectedCheck { margin-top: auto; padding-top: 12px; max-width: 100%; }
+/* A long check name wraps inside a narrow card instead of running past its edge. */
+.rejectedCheck > .statusPill { white-space: normal; }
+/* Phones: one full-width card per row, the same visible space under the description as between cards. */
+@media (max-width: 620px) {
+  .rejectedGrid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .page > .rejectedGrid { margin-top: -6px; }
+  .rejectedCard { padding: 16px; }
+}
 
 /* Cost & models: one card per model, its name and call count above what it does in each role. */
 .modelGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 380px)); gap: 16px; align-items: stretch; }
@@ -287,6 +351,13 @@
 .modelRoles { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.6; overflow-wrap: anywhere; }
 .modelRoles strong { font-weight: 600; color: var(--foreground); }
 .modelRoles code { font-family: var(--font-geist-mono, ui-monospace), ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; }
+/* Phones: a smaller model name, mark and call count, so the card head sits comfortably on one line. */
+@media (max-width: 640px) {
+  .arcRoot .modelTitle { gap: 8px; font-size: var(--text-sm); }
+  .modelTitle > svg { width: 16px; height: 16px; }
+  .modelCalls { gap: 4px; padding: 3px 8px; border-radius: 6px; font-size: var(--text-xs); }
+  .modelCalls > svg { width: 12px; height: 12px; }
+}
 
 /* Mutation explorer */
 .mutationLayout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -419,10 +490,13 @@
 .downloadButton:hover { opacity: .88; }
 .downloadButtonSolid { gap: 6px; height: var(--control-height-sm); padding: 0 10px; border: 1px solid var(--foreground); }
 .downloadButtonOutline { gap: 6px; height: var(--control-height-sm); padding: 0 10px; background: var(--surface); color: var(--foreground); border: 1px solid var(--border); }
-/* A title with its status and actions at the far right. They drop below a title too long to share the line. */
-.titleRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+/* A title with its status and actions: at the far right on desktop, on the left under the title on phones. */
+.titleRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .titleRow > h1 { min-width: 0; }
-.titleActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-left: auto; }
+.titleActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+@media (min-width: 768px) {
+  .titleActions { margin-left: auto; }
+}
 
 /* Overview task lists: header with count and link, full-bleed rows on hairline dividers. */
 .taskCard {
@@ -503,8 +577,11 @@
 .taskTabBar [role="tab"] { --focus-outline: transparent; }
 .taskTabBar [role="tab"]:focus-visible > span[aria-hidden="true"] { height: 3px; background: rgb(53 143 243); }
 .taskTab { display: inline-flex; align-items: center; gap: 7px; }
-/* The tabs are 40px tall around a 20px label, so this puts the labels 16px from the top, the same as from the sides. */
-.taskPage > :global(#task-files) { padding-top: 6px; }
+/* Phones: the same 20px of visible space from the toggle down through the id, title, actions and cards. */
+@media (max-width: 767px) {
+  .page.taskPage { padding-top: 10px; gap: 20px; }
+  .taskPage > header, .taskPage > header > .titleRow { gap: 14px; }
+}
 
 /* Patch tab toolbar */
 .patchView { display: grid; gap: 10px; min-width: 0; }

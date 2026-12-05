@@ -1,6 +1,7 @@
 "use client";
 
 import { CircleDotIcon, ClipboardListIcon, FileCodeIcon, FilterIcon, LinkIcon, TagIcon, TypeIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { FilterToolbar, type FilterChip, type FilterField } from "@/components/arc/filter-toolbar/filter-toolbar";
@@ -65,6 +66,7 @@ const COLUMNS: DataColumn<PlanRow>[] = [
 
 export function CoverageTable({ rows }: { rows: PlanRow[] }) {
   const [filters, setFilters] = useState<FilterChip[]>([]);
+  const router = useRouter();
 
   const fields: FilterField[] = FILTERS.map((d) => ({
     id: d.id,
@@ -89,11 +91,19 @@ export function CoverageTable({ rows }: { rows: PlanRow[] }) {
       </div>
       {shown.length ? (
         // The table draws its own border, so it sits on the page without a card around it.
-        <div className={`${styles.tableBare} ${styles.freezeFirst}`} style={{ "--table-min": "1400px" } as React.CSSProperties}>
+        <div className={`${styles.tableBare} ${styles.freezeFirst} ${styles.freezeOnPhone}`} style={{ "--table-min": "1400px" } as React.CSSProperties}>
           <SortableDataTable
             rows={shown}
             columns={COLUMNS}
             rowKey="id"
+            fold={false}
+            // The task pill stays a real link for keyboards; this makes the rest of the row open it too.
+            onRowOpen={(r, e) => {
+              if (r.status === "not run") return;
+              const href = `/dashboard/tasks/${r.task}`;
+              if (e.metaKey || e.ctrlKey || e.shiftKey) window.open(href, "_blank", "noopener");
+              else router.push(href);
+            }}
             caption="Every task the pipeline planned, and what happened to it"
             defaultSort={{ key: "task", direction: "asc" }}
             itemName={{ one: "plan", other: "plans" }}

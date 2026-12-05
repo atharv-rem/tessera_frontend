@@ -57,6 +57,7 @@ export function DataTable({
   defaultSort,
   minWidth,
   bare = false,
+  scrollOnPhone = false,
 }: {
   rows: Record<string, unknown>[];
   columns: PlainColumn[];
@@ -67,12 +68,15 @@ export function DataTable({
   minWidth?: number;
   /** For a table that sits directly on the page, outside a card. */
   bare?: boolean;
+  /** Phones scroll the table sideways, first column pinned, instead of folding its rows. */
+  scrollOnPhone?: boolean;
 }) {
   return (
-    <div className={bare ? styles.tableBare : styles.tableScroll} style={minWidth ? ({ "--table-min": `${minWidth}px` } as React.CSSProperties) : undefined}>
+    <div className={`${bare ? styles.tableBare : styles.tableScroll}${scrollOnPhone ? ` ${styles.freezeOnPhone}` : ""}`} style={minWidth ? ({ "--table-min": `${minWidth}px` } as React.CSSProperties) : undefined}>
       <SortableDataTable
         rows={rows}
         rowKey={rowKey}
+        fold={!scrollOnPhone}
         caption={caption}
         defaultSort={defaultSort}
         columns={columns.map(({ format, ...c }) => ({ ...c, render: render(format) }))}

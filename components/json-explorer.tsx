@@ -359,7 +359,7 @@ export function JsonExplorer({
 
         <div
           aria-label={title ?? "JSON"}
-          className="relative max-h-[420px] min-h-40 overflow-auto py-1.5 font-mono text-[12.5px] [scrollbar-width:thin]"
+          className="relative max-h-[420px] min-h-40 overflow-auto p-1.5 font-mono text-[12.5px] [scrollbar-width:thin]"
           ref={listRef}
           role="tree"
         >
@@ -377,7 +377,7 @@ export function JsonExplorer({
                 aria-level={n.depth + 1}
                 aria-selected={isSel}
                 className={cn(
-                  "group/row relative flex h-7 cursor-default items-center gap-1 pe-1.5 outline-none",
+                  "group/row relative flex h-7 cursor-default items-center gap-1 rounded-lg pe-1.5 outline-none",
                   isSel ? "bg-muted" : "[@media(hover:hover)]:hover:bg-muted/60",
                   isActive && "bg-amber-500/10 shadow-[inset_2px_0_0_var(--color-amber-500)]",
                   "focus-visible:shadow-[inset_0_0_0_2px_var(--color-ring)]",

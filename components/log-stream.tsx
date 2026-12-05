@@ -11,7 +11,7 @@
  */
 import { ChevronRightIcon, SearchIcon, XIcon } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export type LogLevel = "output" | "pass" | "fail" | "repair";
@@ -55,7 +55,7 @@ const keyOf = (l: LogLine) => `${l.level}|${l.task}|${template(l.text)}`;
 
 const COLUMNS = "grid grid-cols-[34px_30px_minmax(0,1fr)] items-baseline gap-x-2.5 px-3 sm:grid-cols-[34px_30px_64px_minmax(0,1fr)]";
 const chip =
-  "inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const chipOn = "border-border bg-background text-foreground shadow-xs/5";
 const chipOff = "border-transparent text-muted-foreground hover:text-foreground";
 
@@ -220,19 +220,23 @@ export function LogStream({ lines, title = "Log", className }: { lines: LogLine[
   return (
     <div className={cn("flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground text-sm", className)}>
       <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5">
-        <div aria-label="Levels" className="flex flex-wrap items-center gap-1" role="group">
-          {LEVELS.map((l) => {
+        <div aria-label="Levels" className="flex w-full flex-wrap items-center gap-x-1.5 gap-y-[3px] sm:w-auto sm:gap-1" role="group">
+          {LEVELS.map((l, i) => {
             const on = levels.has(l.id);
             return (
-              <button aria-pressed={on} className={cn(chip, on ? chipOn : chipOff)} key={l.id} onClick={() => toggleLevel(l.id)} type="button">
-                <span className={cn("size-1.5 rounded-full", l.dot, !on && "opacity-40")} />
-                {l.label}
-                <span className="text-muted-foreground tabular-nums">{counts[l.id]}</span>
-              </button>
+              <Fragment key={l.id}>
+                {/* Phones: two pills to a line, each at its own width. */}
+                {i === 2 ? <span aria-hidden="true" className="w-full sm:hidden" /> : null}
+                <button aria-pressed={on} className={cn(chip, on ? chipOn : chipOff)} onClick={() => toggleLevel(l.id)} type="button">
+                  <span className={cn("size-1.5 rounded-full", l.dot, !on && "opacity-40")} />
+                  {l.label}
+                  <span className="text-muted-foreground tabular-nums">{counts[l.id]}</span>
+                </button>
+              </Fragment>
             );
           })}
         </div>
-        <div aria-label="Tasks" className="flex items-center gap-1 sm:border-s sm:ps-2" role="group">
+        <div aria-label="Tasks" className="flex w-full items-center gap-1 max-sm:border-t max-sm:pt-2 sm:w-auto sm:border-s sm:ps-2" role="group">
           {([null, "accepted", "rejected"] as const).map((o) => (
             <button
               aria-pressed={outcome === o}

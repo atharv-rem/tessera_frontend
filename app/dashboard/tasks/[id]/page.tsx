@@ -243,9 +243,9 @@ async function Task({ params }: { params: PageProps<"/dashboard/tasks/[id]">["pa
         />
       </section>
 
-      <Section id="task-files">
+      <section id="task-files" style={{ scrollMarginTop: 16 }}>
         <TaskTabs tabs={tabs} />
-      </Section>
+      </section>
     </main>
   );
 }

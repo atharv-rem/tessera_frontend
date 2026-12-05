@@ -40,7 +40,7 @@ export default function Loading() {
         </div>
       </div>
 
-      <div className={styles.card}>
+      <div>
         <div className="mb-4 flex h-10 items-center gap-5 overflow-hidden border-b border-[var(--border)]">
           {[0, 1, 2, 3].map((i) => (
             <Bone key={i} className="h-4 w-20 flex-none" />
