@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { SolidLink } from "./solid-link";
 
 export type Rejection = {
@@ -49,37 +49,74 @@ function coloured(text: string) {
   return text;
 }
 
-/** The run log as the console showed it: its own spacing, and its colours shaded for the theme. */
+/**
+ * The run log as the console showed it: its own spacing, and its colours shaded
+ * for the theme. Lines never wrap; long ones run on under the window's right
+ * fade. The line that rejected the task is marked out in red.
+ */
 function Terminal({ log }: { log: Rejection["log"] }) {
   return (
-    <ol className="px-5 py-5 font-mono text-[12.5px] leading-[2.15] text-[#3f3f46] dark:text-[#cccccc]">
-      {log.map((l) => (
-        <li key={l.n} className={`grid-cols-[3ch_minmax(0,1fr)] gap-4 ${l.extra ? "hidden xl:grid" : "grid"}`}>
-          <span className="text-right text-[#a1a1aa] tabular-nums select-none dark:text-[#6e6e6e]">{l.n}</span>
-          <span className="break-words whitespace-pre-wrap">{coloured(l.text)}</span>
-        </li>
-      ))}
+    <ol className="font-mono text-[12px] leading-[22px] text-[#3f3f46] dark:text-[#c8c8cc]">
+      {log.map((l) => {
+        const verdict = /REJECTED at/.test(l.text);
+        return (
+          <li
+            key={l.n}
+            className={`grid-cols-[56px_minmax(0,1fr)] ${l.extra ? "hidden xl:grid" : "grid"} ${verdict ? "bg-[#e5484d]/[0.06] dark:bg-[#e5484d]/[0.09]" : ""}`}
+          >
+            <span
+              className={`border-r pr-3 text-right tabular-nums select-none ${line} ${
+                verdict ? "border-r-[#e5484d] text-[#e5484d]" : "text-[#b4b4bb] dark:text-[#4e4e55]"
+              }`}
+            >
+              {l.n}
+            </span>
+            <span className="overflow-hidden pl-4 whitespace-pre">{coloured(l.text)}</span>
+          </li>
+        );
+      })}
     </ol>
   );
 }
 
+/** The ruler's fixed ticks down each row (top %, width px); the row's own dash sits at 50%. */
+const TICKS: [number, number][] = [
+  [0, 16],
+  [12.5, 11],
+  [25, 13],
+  [37.5, 11],
+  [62.5, 11],
+  [75, 13],
+  [87.5, 11],
+];
+
+/* CSS transitions in place of springs: an ease-out with no overshoot, so the
+   page needs no animation library. Reduced motion turns them off. */
+const ease = "ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
+
 /**
- * The rejected tasks on the left and, on the right, the chosen task's terminal
- * (where it stopped and what the run log recorded), lit from behind in red.
- * While in view it steps through them by itself; a click picks one, which stays
- * a little longer before the stepping carries on. It waits while the pointer is
- * on the terminal or the keyboard is on the panel.
+ * The rejected tasks as a ruled sidebar on the left (after unlumen's sidebar-001:
+ * tick dashes down the edge, a red bar that slides to the chosen task and fills
+ * while it waits its turn, a soft highlight that follows the pointer) and, on the
+ * right, the chosen task's terminal running off the edge of the page.
+ * While in view it steps through the tasks by itself; a click picks one, which
+ * stays a little longer before the stepping carries on. It waits while the
+ * pointer is on the terminal or the keyboard is on the panel.
  */
-export function RejectedPanel({ items }: { items: Rejection[] }) {
+export function RejectedPanel({ items, intro }: { items: Rejection[]; intro: ReactNode }) {
   const [chosen, setChosen] = useState(0);
   /** How long the current task has before the next; a new object restarts the clock. */
-  const [wait, setWait] = useState({ ms: STEP_MS });
+  const [wait, setWait] = useState({ ms: STEP_MS, n: 0 });
   /** Waiting while someone is reading the terminal or using the keyboard. */
   const [reading, setReading] = useState(false);
   const [focused, setFocused] = useState(false);
   const [inView, setInView] = useState(false);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const [glow, setGlow] = useState<{ top: number; height: number } | null>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const held = reading || focused || !inView;
 
   useEffect(() => {
     const el = panel.current;
@@ -90,17 +127,17 @@ export function RejectedPanel({ items }: { items: Rejection[] }) {
   }, []);
 
   useEffect(() => {
-    if (reading || focused || !inView || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (held || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const next = window.setTimeout(() => {
       setChosen((i) => (i + 1) % items.length);
-      setWait({ ms: STEP_MS });
+      setWait((w) => ({ ms: STEP_MS, n: w.n + 1 }));
     }, wait.ms);
     return () => window.clearTimeout(next);
-  }, [reading, focused, inView, wait, items.length]);
+  }, [held, wait, items.length]);
 
   const pick = (i: number) => {
     setChosen(i);
-    setWait({ ms: RESUME_MS });
+    setWait((w) => ({ ms: RESUME_MS, n: w.n + 1 }));
   };
 
   const onKey = (e: KeyboardEvent) => {
@@ -117,43 +154,104 @@ export function RejectedPanel({ items }: { items: Rejection[] }) {
     tabs.current[next]?.focus();
   };
 
+  const enter = (i: number) => {
+    const el = tabs.current[i];
+    setHovered(i);
+    if (el) setGlow({ top: el.offsetTop + 2, height: el.offsetHeight - 4 });
+  };
+
   return (
     <div
       ref={panel}
       onFocus={(e) => setFocused(e.target.matches(":focus-visible"))}
       onBlur={() => setFocused(false)}
-      className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+      className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(340px,5fr)_minmax(0,8fr)] lg:gap-14"
     >
-      <div role="tablist" aria-label="Rejected tasks" aria-orientation="vertical" onKeyDown={onKey} className="flex min-w-0 flex-col gap-1">
-        {items.map((item, i) => (
-          <button
-            key={item.short}
-            ref={(el) => {
-              tabs.current[i] = el;
-            }}
-            type="button"
-            role="tab"
-            id={`rejected-tab-${item.short}`}
-            aria-controls={`rejected-card-${item.short}`}
-            aria-selected={i === chosen}
-            tabIndex={i === chosen ? 0 : -1}
-            onClick={() => pick(i)}
-            className={`flex min-h-14 flex-1 cursor-pointer items-center gap-3 rounded-lg px-4 py-2 text-left transition-colors duration-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 ${
-              i === chosen ? "bg-[#efeff1] dark:bg-[#1c1c1f]" : "hover:bg-black/[0.025] dark:hover:bg-[#ffffff08]"
-            }`}
-          >
-            <span className={`shrink-0 font-mono text-[12.5px] ${muted}`}>{item.short}</span>
-            <span className="min-w-0 flex-1 text-[15px] leading-snug font-medium text-neutral-900">{item.title}</span>
-            <span className={`shrink-0 rounded-md border px-2 py-0.5 font-mono text-[11.5px] ${line} ${muted}`}>{item.tag}</span>
-          </button>
-        ))}
+      <div className="flex min-w-0 flex-col">
+        {intro}
+        <div
+          ref={list}
+          role="tablist"
+          aria-label="Rejected tasks"
+          aria-orientation="vertical"
+          onKeyDown={onKey}
+          onPointerLeave={() => setHovered(null)}
+          className="relative mt-10 flex min-w-0 flex-col lg:mt-12"
+        >
+          {/* One highlight for the whole list; it glides to whichever task the pointer is on. */}
+          <div
+            aria-hidden
+            className={`pointer-events-none absolute top-0 right-0 left-[34px] z-0 rounded-lg bg-black/[0.035] transition-[translate,height,opacity] duration-300 dark:bg-white/[0.04] ${ease}`}
+            /* It keeps its place when the pointer leaves, so it fades out where it was. */
+            style={glow ? { translate: `0 ${glow.top}px`, height: glow.height, opacity: hovered === null ? 0 : 1 } : { opacity: 0 }}
+          />
+          {items.map((item, i) => {
+            const on = i === chosen;
+            const over = hovered === i;
+            return (
+              <button
+                key={item.short}
+                ref={(el) => {
+                  tabs.current[i] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`rejected-tab-${item.short}`}
+                aria-controls={`rejected-card-${item.short}`}
+                aria-selected={on}
+                tabIndex={on ? 0 : -1}
+                onClick={() => pick(i)}
+                onPointerEnter={() => enter(i)}
+                className="relative z-1 flex w-full cursor-pointer items-center py-4 pr-4 pl-12 text-left select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900"
+              >
+                {/* The ruler: three fixed ticks and one that reaches out on hover and gives way to the bar. */}
+                <span aria-hidden className="absolute inset-y-0 left-0 w-8">
+                  {TICKS.map(([top, w]) => (
+                    <span key={top} className="absolute left-0 h-px bg-neutral-900/25" style={{ top: `${top}%`, width: w }} />
+                  ))}
+                  <span
+                    className={`absolute top-1/2 left-0 h-px bg-neutral-900/50 transition-[width] duration-200 ${ease}`}
+                    style={{ width: on ? 0 : over ? 26 : 18 }}
+                  />
+                </span>
+                {/* The chosen task's bar grows in from the left as the tick gives way. */}
+                <span
+                  aria-hidden
+                  className={`absolute top-[calc(50%-1px)] left-1 h-[2px] w-[26px] origin-left overflow-hidden rounded-full bg-[#1f8fe0]/30 transition-[scale,opacity] duration-300 dark:bg-[#5b8dff]/30 ${ease}`}
+                  style={{ scale: on ? "1 1" : "0 1", opacity: on ? 1 : 0 }}
+                >
+                  {/* Fills while this task waits its turn; restarts with each new wait. */}
+                  {on && (
+                    <span
+                      key={wait.n}
+                      className="reject-fill absolute inset-0 origin-left bg-[#1f8fe0] dark:bg-[#5b8dff]"
+                      style={{ animationDuration: `${wait.ms}ms`, animationPlayState: held ? "paused" : "running" }}
+                    />
+                  )}
+                </span>
+                <span
+                  className={`min-w-0 flex-1 transition-[opacity,translate] duration-250 ${ease}`}
+                  style={{ opacity: on || over ? 1 : hovered !== null ? 0.35 : 0.55, translate: `${on ? 8 : over ? 6 : 0}px 0` }}
+                >
+                  <span className="block text-[15px] leading-snug font-medium text-neutral-900">{item.title}</span>
+                  <span className={`mt-1 block font-mono text-[12px] ${muted}`}>
+                    {item.short} · {item.tag}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <SolidLink href={`/dashboard/tasks/${items[chosen].short}`} className="mt-8 self-start">
+          Open {items[chosen].short} &amp; evidence
+        </SolidLink>
       </div>
 
       {/* All tasks share one cell and cross-fade, so the height holds still. */}
       <div
         onPointerEnter={(e) => e.pointerType === "mouse" && setReading(true)}
         onPointerLeave={() => setReading(false)}
-        className="grid min-w-0 grid-cols-1 lg:min-h-[420px]"
+        className="-mr-5 grid min-w-0 grid-cols-1 sm:-mr-10 lg:mr-0 lg:min-h-[520px]"
       >
         {items.map((item, i) => (
           <div
@@ -165,31 +263,34 @@ export function RejectedPanel({ items }: { items: Rejection[] }) {
               i === chosen ? "visible opacity-100 delay-200 duration-500" : "invisible opacity-0 duration-200"
             }`}
           >
-            <div className="relative isolate flex flex-1 flex-col">
-              {/* Behind the upper half only; it swells in each time this task comes up. */}
-              <span
-                aria-hidden
-                className={`term-glow transition-[opacity,scale] ease-out motion-reduce:transition-none ${
-                  i === chosen ? "scale-100 opacity-100 delay-300 duration-[1400ms]" : "scale-90 opacity-0 duration-200"
-                }`}
-              />
-              {/* The terminal dissolves into the page below its last line; its surface follows the theme so the blend stays clean. */}
-              <div className={`flex flex-1 flex-col rounded-t-xl border bg-[#ffffff] [mask-image:linear-gradient(to_bottom,#000_calc(100%-72px),transparent)] dark:bg-[#19191c] ${line}`}>
-                <div className={`flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b px-5 py-3 ${line}`}>
-                  <p className={`text-[13px] ${muted}`}>
-                    <span className="font-mono font-medium text-neutral-900">{item.short}</span> · Stopped at {item.gate} · {item.repairs}{" "}
-                    {item.repairs === 1 ? "repair" : "repairs"} tried
-                  </p>
-                  <p className="ml-auto font-mono text-[12px] text-[#71717a] dark:text-[#8b8b8b]">evidence/runs/batch3/run.log</p>
-                </div>
-                <div className="flex-1 pb-14">
-                  <Terminal log={item.log} />
-                </div>
+            {/* The terminal dissolves into the page below its last line and off the right edge of the page.
+                The fade sits on a padded wrapper, so it does not clip the window's shadow. */}
+            <div className="reject-term -mt-8 -ml-8 flex flex-1 flex-col pt-8 pl-8">
+            <div
+              className={`flex flex-1 flex-col rounded-t-[14px] border bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.015),0_1px_2px_rgb(0_0_0/0.04),0_4px_10px_-2px_rgb(0_0_0/0.04),0_18px_36px_-14px_rgb(0_0_0/0.10),0_40px_80px_-30px_rgb(0_0_0/0.12)] rounded-tr-none border-r-0 dark:bg-[#141416] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.05),0_2px_4px_rgb(0_0_0/0.35),0_24px_60px_-20px_rgb(0_0_0/0.8)] ${line}`}
+            >
+              {/* Window chrome: the file it quotes. */}
+              <div className={`flex h-11 shrink-0 items-center gap-5 border-b px-4 ${line}`}>
+                <p className="min-w-0 truncate font-mono text-[12px] text-[#a1a1aa] dark:text-[#6e6e76]">
+                  evidence/runs/batch3/<span className="text-[#52525b] dark:text-[#b4b4bb]">run.log</span>
+                </p>
+              </div>
+              {/* What was being built, and the verdict, as the opening lines of the session. */}
+              <div className="px-5 pt-5 pb-4">
+                <p className="text-[15px] leading-snug font-medium tracking-[-0.005em] text-neutral-900">{item.title}</p>
+                <p className="mt-1.5 font-mono text-[12px] text-[#71717a] dark:text-[#8b8b93]">
+                  <span className="text-[#cf222e] dark:text-[#f47067]">✗ rejected at {item.gate}</span>
+                  <span className="px-2 text-[#d4d4d8] dark:text-[#3f3f46]">/</span>
+                  {item.repairs} {item.repairs === 1 ? "repair" : "repairs"} tried
+                  <span className="px-2 text-[#d4d4d8] dark:text-[#3f3f46]">/</span>
+                  {item.short}
+                </p>
+              </div>
+              <div className={`flex-1 border-t pt-3 pb-20 ${line}`}>
+                <Terminal log={item.log} />
               </div>
             </div>
-            <SolidLink href={`/dashboard/tasks/${item.short}`} className="self-start">
-              Open {item.short} &amp; evidence
-            </SolidLink>
+            </div>
           </div>
         ))}
       </div>

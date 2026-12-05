@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useReducedMotion } from "motion/react";
-import { CopyGlyph } from "@/components/arc/copy-button/copy-button";
+// The CSS-only glyph: copy-button.tsx itself would bring the animation library with it.
+import { CopyGlyph } from "@/components/arc/copy-button/copy-glyph";
 import { useCopyFeedback } from "@/components/arc/lib/use-copy-feedback";
 
 /* "Try it in one command", word for word from the Tessera README
@@ -19,10 +19,9 @@ const SHELLS = [
 export function RunCommand() {
   const [shell, setShell] = useState<(typeof SHELLS)[number]>(SHELLS[0]);
   const { state, copy, reset } = useCopyFeedback(1800);
-  const reduced = useReducedMotion() ?? false;
 
   return (
-    <div className="run-command relative z-[2] flex w-full max-w-[540px] flex-col items-center gap-2.5">
+    <div className="run-command relative z-[2] flex w-full max-w-[300px] flex-col items-center gap-2 sm:max-w-[540px] sm:gap-2.5">
       <div role="group" aria-label="Shell" className="flex gap-1">
         {SHELLS.map((s) => (
           <button
@@ -33,35 +32,36 @@ export function RunCommand() {
               setShell(s);
               reset();
             }}
-            className={`nav-glass cursor-pointer rounded-md px-3 py-1 text-xs font-semibold text-white backdrop-blur-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${s.id === shell.id ? "" : "opacity-65 hover:opacity-100"}`}
+            className={`nav-glass cursor-pointer rounded-md px-2.5 py-0.5 text-[11px] font-semibold sm:px-3 sm:py-1 sm:text-xs text-white backdrop-blur-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${s.id === shell.id ? "" : "opacity-65 hover:opacity-100"}`}
           >
             {s.label}
           </button>
         ))}
       </div>
 
-      <div className="run-pill flex w-full items-center gap-3 rounded-xl py-1.5 pr-1.5 pl-5 text-left font-mono text-[13px]">
+      <div className="run-pill flex w-full items-center gap-2 rounded-[10px] py-1 pr-1 pl-3.5 text-left font-mono text-[11.5px] sm:gap-3 sm:rounded-xl sm:py-1.5 sm:pr-1.5 sm:pl-5 sm:text-[13px]">
         <span aria-hidden className="font-bold text-(--run-accent) select-none">
           {shell.prompt}
         </span>
         {/* One line; the rest is reached by scrolling it sideways. */}
-        <code tabIndex={0} className="run-text min-w-0 flex-1 overflow-x-auto py-2 font-bold whitespace-nowrap">
+        <code tabIndex={0} className="run-text min-w-0 flex-1 overflow-x-auto py-1.5 font-bold sm:py-2 whitespace-nowrap">
           {shell.command}
         </code>
         <button
           type="button"
           onClick={() => void copy(shell.command)}
           aria-label={`Copy the ${shell.label} command`}
-          className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-(--run-accent) transition duration-150 hover:bg-(--run-accent)/12 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--run-accent) [&_svg]:[stroke-width:2.75]"
+          className="flex size-8 shrink-0 cursor-pointer sm:size-10 items-center justify-center rounded-md text-(--run-accent) transition duration-150 hover:bg-(--run-accent)/12 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--run-accent) [&_svg]:size-[18px] [&_svg]:[stroke-width:2.75] sm:[&_svg]:size-[22px]"
         >
-          <CopyGlyph state={state} size={22} reduced={reduced} />
+          {/* Reduced motion is honoured by the glyph's stylesheet. */}
+          <CopyGlyph state={state} size={22} />
         </button>
         <span role="status" className="sr-only">
           {state === "copied" ? "Copied" : state === "error" ? "Could not copy" : ""}
         </span>
       </div>
 
-      <p className="run-note text-xs font-medium text-white">Needs only Docker. Runs the whole check in about 15 minutes.</p>
+      <p className="run-note text-center text-[11px] font-medium text-balance text-white sm:text-xs">Needs only Docker. Runs the whole check in about 15 minutes.</p>
     </div>
   );
 }

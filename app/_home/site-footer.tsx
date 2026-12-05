@@ -1,37 +1,23 @@
 /* The homepage footer. A server component: every badge is computed from the evidence. */
 import Image from "next/image";
-import { BrandLogo } from "runeicons-react/brands";
 import { MegaFooter } from "@/components/mega-footer";
 import { candidates } from "../dashboard/_lib/tessera";
-import { claimsBand, closing } from "./home-data";
+import { claimsBand } from "./home-data";
 
 export function SiteFooter() {
-  const { repo } = closing();
   const { total, matched } = claimsBand();
   const all = candidates();
   const count = (status: "accepted" | "rejected") => String(all.filter((c) => c.status === status).length);
 
   return (
     <MegaFooter
-      className="max-w-none px-5 sm:px-10 lg:px-16"
+      className="below-fold [--below-fold-h:900px] max-w-none px-5 sm:px-10 lg:px-16"
       brand={{
         name: "Tessera",
         href: "/",
         mark: <Image src="/icon.svg" alt="" width={24} height={24} />,
         tagline: "Verified coding tasks for AI agents, written from a real repo and each one proven valid.",
       }}
-      socials={[
-        {
-          label: "Tessera on GitHub",
-          href: repo,
-          icon: (
-            // The logo ships near-black; invert it on the dark theme.
-            <span className="flex size-4 dark:invert [&>svg]:size-full">
-              <BrandLogo name="github" />
-            </span>
-          ),
-        },
-      ]}
       columns={[
         {
           title: "The run",

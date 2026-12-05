@@ -49,6 +49,8 @@ export type Headline = {
   of: number;
   label: string;
   href: string;
+  /** The card's button: what its dashboard page lets you do. */
+  action: string;
   tiles: Tile[];
 };
 
@@ -63,7 +65,7 @@ export function metricsBoard() {
     return Array.from({ length: m.total }, (_, i) => ({
       ok: i < m.killed,
       group: c.short,
-      title: `${c.short}: ${m.killed} of ${m.total} planted bugs caught`,
+      title: `${c.short} · planted bug ${i + 1} of ${m.total} · ${i < m.killed ? "caught" : "survived"}`,
     }));
   });
 
@@ -75,6 +77,7 @@ export function metricsBoard() {
       of: all.length,
       label: `candidate tasks passed every check. The other ${all.length - accepted.length} were thrown away automatically.`,
       href: "/dashboard/candidates",
+      action: "See every candidate",
       tiles: all.map((c) => ({ ok: c.status === "accepted", title: `${c.short} · ${c.title} · ${c.status}` })),
     },
     {
@@ -84,6 +87,7 @@ export function metricsBoard() {
       of: mutantTiles.length,
       label: "planted bugs caught by the generated tests.",
       href: "/dashboard/mutations",
+      action: "Open the mutation explorer",
       tiles: mutantTiles,
     },
     {
@@ -93,9 +97,10 @@ export function metricsBoard() {
       of: accepted.length,
       label: "score 0.0 with no answer and 1.0 with the reference answer.",
       href: "/dashboard/reproduce",
+      action: "Check it yourself",
       tiles: accepted.map((c) => ({
         ok: harborOk(c),
-        title: `${c.short}: nop ${c.harbor?.nop ?? "–"}, oracle ${c.harbor?.oracle ?? "–"}`,
+        title: `${c.short} · no answer ${c.harbor?.nop?.toFixed(1) ?? "–"} · reference ${c.harbor?.oracle?.toFixed(1) ?? "–"}`,
       })),
     },
     {
@@ -105,9 +110,10 @@ export function metricsBoard() {
       of: accepted.length,
       label: "solved by a separate model on the first try, from the instruction alone.",
       href: "/dashboard/accepted",
+      action: "See the accepted tasks",
       tiles: accepted.map((c) => ({
         ok: blind(c),
-        title: `${c.short}: reward ${c.g7?.reward ?? "–"} in ${c.g7?.attempts ?? "–"} attempt(s)`,
+        title: `${c.short} · ${blind(c) ? "solved on the first try" : `reward ${c.g7?.reward ?? "–"} in ${c.g7?.attempts ?? "–"} attempts`}`,
       })),
     },
   ];
@@ -339,6 +345,66 @@ export function claimsBand() {
     }),
   };
 }
+
+/**
+ * The evidence bento under the headline results: seven figures, each with the
+ * data its drawing needs, and whether the claim it backs was recomputed intact.
+ */
+export function evidenceBento() {
+  const list = claims();
+  const claim = (id: string) => {
+    const c = list.find((k) => k.id === id);
+    if (!c) throw new Error(`Homepage: no claim "${id}"`);
+    return c;
+  };
+  const accepted = candidates().filter((c) => c.status === "accepted");
+  const l = ledger();
+  const byModel = new Map<string, number>();
+  for (const e of l.entries) byModel.set(e.model, (byModel.get(e.model) ?? 0) + e.cost_usd);
+  const wall = runMeta().wallTimeS;
+  const repair = selfRepair();
+  const regressions = claim("regressions");
+  const p2p = Math.max(0, ...accepted.map((c) => c.g7?.p2pTotal ?? 0));
+
+  return {
+    total: list.length,
+    matched: list.filter((c) => c.ok).length,
+    mutants: {
+      ok: claim("mutants").ok,
+      value: String(claim("mutants").recomputed ?? "could not recompute"),
+      points: accepted.flatMap((c) => {
+        const m = c.mutants ?? { killed: 0, total: 0 };
+        return Array.from({ length: m.total }, (_, i) => ({ ok: i < m.killed, title: `${c.short}: planted bug ${i + 1} of ${m.total}, ${i < m.killed ? "caught" : "survived"}` }));
+      }),
+    },
+    cost: {
+      ok: claim("cost").ok,
+      value: `$${l.total_cost_usd.toFixed(2)}`,
+      calls: l.entries.length,
+      models: [...byModel].map(([model, usd]) => ({ model, usd })).sort((a, b) => b.usd - a.usd),
+    },
+    wall: {
+      ok: claim("wall_time").ok,
+      seconds: wall,
+      value: `${Math.floor(wall / 60)}m ${Math.round(wall % 60)}s`,
+    },
+    claims: list.map((c) => ({ id: c.id, claim: c.claim, ok: c.ok })),
+    repaired: { ok: claim("repaired").ok, ...repair },
+    blind: {
+      ok: claim("g7").ok,
+      value: String(claim("g7").recomputed ?? "could not recompute"),
+      tasks: accepted.map((c) => ({ short: c.short, title: sentenceCase(c.title), attempts: c.g7?.attempts ?? 0, solved: c.g7?.reward === 1 })),
+    },
+    regressions: {
+      ok: regressions.ok,
+      value: String(regressions.recomputed ?? "could not recompute").replace(/\d{4,}/g, (n) => Number(n).toLocaleString("en-US")),
+      tests: p2p,
+      tasks: accepted.length,
+    },
+  };
+}
+
+export type EvidenceBento = ReturnType<typeof evidenceBento>;
 
 export function closing() {
   const license = /^license\s*=\s*\{\s*text\s*=\s*"([^"]+)"/m.exec(read("pyproject.toml"))?.[1] ?? null;

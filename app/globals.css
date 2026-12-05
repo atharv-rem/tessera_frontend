@@ -582,16 +582,13 @@ html.dark .hero-mascot {
   }
 }
 
-/* The mascot holding the results says hello when scrolled to: it pops up, then
-   reaches its arms out to the cards. */
-@keyframes keeper-hello {
-  from {
-    opacity: 0;
-    scale: 0.7;
-    translate: 0 14px;
-  }
+/* The mascot holding the results dances in place (mascot.tsx sets --dance-x and
+   --dance-y, which its arms also follow). */
+.proof-keeper .keeper-body {
+  translate: var(--dance-x, 0px) var(--dance-y, 0px);
 }
 
+/* It reaches its arms out to the cards when scrolled to. */
 @keyframes keeper-reach {
   from {
     clip-path: inset(40% 50% 40% 50%);
@@ -607,16 +604,8 @@ html.dark .hero-mascot {
     animation: step-flow var(--flow) linear;
   }
 
-  .proof-keeper[data-wait] .keeper-body {
-    opacity: 0;
-  }
-
   .proof-keeper[data-wait] .keeper-arms {
     clip-path: inset(40% 50% 40% 50%);
-  }
-
-  .proof-keeper:not([data-wait]) .keeper-body {
-    animation: keeper-hello 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
   }
 
   .proof-keeper:not([data-wait]) .keeper-arms {
@@ -633,83 +622,76 @@ html.dark .hero-mascot {
   display: none;
 }
 
-/* A soft red light behind the upper half of the rejected task's terminal. */
-.term-glow {
-  position: absolute;
-  z-index: -1;
-  top: -8px;
-  right: -4px;
-  left: -4px;
-  height: 52%;
-  border-radius: 24px;
-  pointer-events: none;
-  background: linear-gradient(to bottom, rgb(229 72 77 / 0.34), rgb(229 72 77 / 0.18) 50%, transparent);
-  filter: blur(22px);
-}
-
-html.dark .term-glow {
-  background: linear-gradient(to bottom, rgb(229 72 77 / 0.42), rgb(229 72 77 / 0.2) 50%, transparent);
-}
-
-/* The checks box lights inward from its top-left and bottom-right corners, in the
-   mascot's blue, when it is scrolled to (ProofReveal sets data-wait until then).
-   --ax and --ay are where one light sits (OrbitLight moves it), the other staying
-   opposite, and --spread how large the two are. */
-.claims-box {
-  position: relative;
-  isolation: isolate;
-  --glow: rgb(124 198 250 / 0.8);
-  --depth: clamp(40px, 5vw, 76px);
-}
-
-html.dark .claims-box {
-  --glow: rgb(29 94 247 / 0.58);
-}
-
-.claims-box::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-  box-shadow:
-    inset 0 0 var(--depth) 0 var(--glow),
-    inset 0 0 calc(var(--depth) / 3) 0 var(--glow),
-    inset 0 0 10px 0 var(--glow);
-  /* Keeps the light in two opposite places, fading out along each edge. */
+/* The rejected-task terminal (app/_home/rejected-panel.tsx): it dissolves into
+   the page below its last line and off the right edge of the page. */
+.reject-term {
   mask-image:
-    radial-gradient(
-      calc(50% * var(--spread, 1)) calc(86% * var(--spread, 1)) at var(--ax, 0%) var(--ay, 0%),
-      #000 15%,
-      transparent
-    ),
-    radial-gradient(
-      calc(50% * var(--spread, 1)) calc(86% * var(--spread, 1)) at calc(100% - var(--ax, 0%))
-        calc(100% - var(--ay, 0%)),
-      #000 15%,
-      transparent
-    );
+    linear-gradient(to bottom, #000 calc(100% - 72px), transparent),
+    linear-gradient(to right, #000 72%, transparent);
+  mask-composite: intersect;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .claims-box[data-wait]::before {
-    opacity: 0;
-    box-shadow:
-      inset 0 0 0 0 var(--glow),
-      inset 0 0 0 0 var(--glow),
-      inset 0 0 0 0 var(--glow);
-  }
+/* The chosen task's bar fills while it waits its turn. */
+/* Sections well below the fold: the browser skips their layout and paint until
+   they come near the screen, which shortens the first render, above all on
+   phones. The size is a placeholder until the first render; `auto` then keeps
+   the real one, so the scrollbar doesn't jump. Only on sections that clip
+   their own overflow, as this paints nothing outside the box. */
+.below-fold {
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--below-fold-h, 1000px);
+}
 
-  .claims-box:not([data-wait])::before {
-    transition:
-      opacity 0.6s ease,
-      box-shadow 1.2s cubic-bezier(0.4, 0.1, 0.2, 1);
+/* Numbered code lines in the task sheets (app/_home/task-sheets.tsx). Each line
+   is a bare <li>; its number is a counter in the first column. */
+.code-lines {
+  counter-reset: line;
+}
+
+.code-lines > li {
+  display: grid;
+  grid-template-columns: 4ch minmax(0, 1fr);
+  column-gap: 1rem;
+  padding-inline: 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  counter-increment: line;
+}
+
+.code-lines > li::before {
+  content: counter(line);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #52525b;
+  opacity: 0.6;
+  user-select: none;
+}
+
+.dark .code-lines > li::before {
+  color: #a1a1aa;
+}
+
+@media (min-width: 40rem) {
+  .code-lines > li {
+    padding-inline: 1.5rem;
   }
+}
+
+@keyframes reject-fill {
+  from { scale: 0 1; }
+  to { scale: 1 1; }
+}
+
+.reject-fill {
+  animation: reject-fill linear both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reject-fill { animation: none; }
 }
 
 /* The self-repair figure (app/_home/check-stacks-figure.tsx). It has no box:
-   its plates are filled with the section's own background, so only the lines
+   its plates are filled with the card's own background, so only the lines
    show. The --color-* values flip with the theme inside .home. */
 .check-stacks {
   --hairline-stroke: 1px;
@@ -727,10 +709,10 @@ html.dark .claims-box {
   --cast: 0.13;
 }
 
-/* The last shadow reaches past the drawing's frame; let it fade out, not stop at
-   an edge. The section trims it, so a narrow screen never scrolls sideways. */
-section:has(> div > .check-stacks) {
-  overflow-x: clip;
+/* In the evidence bento the bright edge takes the cards' accent blue: still a
+   stroke and nothing else (Hairline rule 04), so it matches the other drawings. */
+.bento-box .check-stacks {
+  --hairline-hi: var(--b-ink);
 }
 
 .check-stacks svg {
@@ -763,18 +745,6 @@ section:has(> div > .check-stacks) {
   pointer-events: all !important;
   cursor: default;
   user-select: text;
-}
-
-/* Typing that waits until the text is on screen (TypeOnView). */
-.typing-wait .type-char {
-  animation: none;
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .typing-wait .type-char {
-    opacity: 1;
-  }
 }
 
 /* Edge labels sit above the connector lines they label. */
@@ -900,5 +870,157 @@ section:has(> div > .check-stacks) {
     background:
       linear-gradient(rgb(10 10 10 / 0.25), rgb(10 10 10 / 0.25)),
       url(/hero-clouds-portrait.webp) center / cover;
+  }
+}
+
+/* The evidence bento (app/_home/evidence-bento.tsx). Its drawings are line art
+   in the theme's neutrals, with one accent: the mascot's blue. --b-ink draws
+   lines, --b-fill fills the lit parts, --b-soft tints panels. */
+.bento-box {
+  --b-ink: #1f8fe0;
+  --b-fill: #7cc6fa;
+  --b-soft: #e4f3fe;
+}
+
+html.dark .bento-box {
+  --b-ink: #5b8dff;
+  --b-fill: #1d5ef7;
+  --b-soft: rgb(29 94 247 / 0.18);
+}
+
+/* A faint isometric grid behind each drawing, fading out toward the edges. */
+.bento-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(30deg, var(--color-neutral-200) 0 1px, transparent 1px 34px),
+    repeating-linear-gradient(150deg, var(--color-neutral-200) 0 1px, transparent 1px 34px);
+  mask-image: radial-gradient(closest-side, #000 30%, transparent);
+  opacity: 0.7;
+}
+
+.bento-art > svg {
+  position: relative;
+  overflow: visible;
+}
+
+.bento-art .b-pulse,
+.bento-art .b-lift,
+.bento-art .b-pop,
+.bento-art .b-drop {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes b-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+@keyframes b-drop {
+  from {
+    opacity: 0;
+    translate: 0 -14px;
+  }
+}
+
+@keyframes b-sweep {
+  from {
+    stroke-dashoffset: 1;
+    fill-opacity: 0;
+  }
+}
+
+@keyframes b-march {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes b-pulse {
+  0%,
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+  50% {
+    scale: 1.45;
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bento-box[data-wait] .b-pop,
+  .bento-box[data-wait] .b-drop {
+    opacity: 0;
+  }
+
+  .bento-box:not([data-wait]) .b-pop {
+    animation: b-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) calc(0.2s + var(--i, 0) * 22ms) backwards;
+  }
+
+  .bento-box:not([data-wait]) .b-drop {
+    animation: b-drop 0.55s cubic-bezier(0.22, 1, 0.36, 1) calc(0.3s + var(--i, 0) * 45ms) backwards;
+  }
+
+  .bento-box .b-sweep {
+    stroke-dasharray: 1;
+  }
+
+  .bento-box:not([data-wait]) .b-sweep {
+    animation: b-sweep 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.3s backwards;
+  }
+
+  .bento-box[data-wait] .b-sweep {
+    stroke-dashoffset: 1;
+    fill-opacity: 0;
+  }
+
+  .bento-art .b-march {
+    animation: b-march 1.6s linear infinite;
+  }
+
+  .bento-art .b-pulse {
+    animation: b-pulse 2.4s ease-in-out infinite;
+  }
+
+  .bento-art .b-lift {
+    transition: translate 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .bento-card:hover .b-lift {
+    translate: 0 -5px;
+  }
+
+  .bento-card:hover .b-pulse {
+    animation-duration: 1s;
+  }
+}
+
+/* Hovering a part of a metric drawing (app/_home/figure-probe.tsx): the part
+   lifts and the others step back, so the read-out names what stands out. */
+.probe [data-tip] {
+  cursor: default;
+  transform-box: fill-box;
+  transition:
+    translate 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease;
+}
+
+.probe:has(.is-on) [data-tip]:not(.is-on) {
+  opacity: 0.35;
+}
+
+.probe [data-tip].is-on {
+  translate: 0 -5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .probe [data-tip].is-on {
+    translate: none;
   }
 }

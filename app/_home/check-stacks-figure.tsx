@@ -9,11 +9,11 @@ const DEMO_FIRST_MS = 500;
 const DEMO_EVERY_MS = 7500;
 
 /**
- * The self-repair figure: mounts the Hairline drawing (./hairline) into a bare
+ * The self-repair figure (in the evidence bento's "Repaired themselves" card): mounts the Hairline drawing (./hairline) into a bare
  * stage, with its read-out below. It has no box of its own; the plates are
  * filled with the section's background (see .check-stacks in globals.css).
  */
-export function CheckStacksFigure({ tasks, idle }: { tasks: [id: string, plate: number][]; idle: string }) {
+export function CheckStacksFigure({ tasks, className = "mx-auto w-full max-w-[680px]" }: { tasks: [id: string, plate: number][]; className?: string }) {
   const stage = useRef<HTMLDivElement>(null);
   const [read, setRead] = useState("rest");
 
@@ -72,11 +72,11 @@ export function CheckStacksFigure({ tasks, idle }: { tasks: [id: string, plate: 
   }, [tasks]);
 
   return (
-    <figure className="check-stacks mx-auto w-full max-w-[680px]">
+    <figure className={`check-stacks ${className}`}>
       {/* The drawing sits in the middle of its frame: trim the empty bands above and below. */}
       <div ref={stage} role="img" aria-label={figure.means} className="-mt-[7%] -mb-[17%]" />
-      <figcaption aria-live="polite" className="relative text-center font-mono text-[13px] text-neutral-500">
-        {read === "rest" ? idle : read}
+      <figcaption aria-live="polite" className={`relative h-5 text-center font-mono text-[13px] leading-5 text-neutral-500 transition-opacity duration-200 ${read === "rest" ? "opacity-0" : "opacity-100"}`}>
+        {read === "rest" ? "" : read}
       </figcaption>
     </figure>
   );

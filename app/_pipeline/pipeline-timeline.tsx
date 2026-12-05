@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import type { RunResults } from "./run-results";
 import { EndCard, PhaseTag, StepCard } from "./step-card";
 import { END_STATES, PHASES, STEPS } from "./steps";
-import TypeOnView from "./type-on-view";
 
 /* How far down the screen the tip of the blue line sits while scrolling. */
 const TIP = 0.6;
@@ -177,7 +176,7 @@ export default function PipelineTimeline({ results }: { results: RunResults }) {
   return (
     <div ref={rootRef} className="flex flex-col gap-10 bg-(--band) px-5 pt-16 pb-20">
       <h2 className="font-sans text-[3.5rem] leading-none font-semibold tracking-[-0.04em] text-neutral-900">
-        <TypeOnView text="Pipeline" />
+        Pipeline
       </h2>
 
       {PHASES.map((phase, index) => (

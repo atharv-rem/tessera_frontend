@@ -10,16 +10,22 @@ import type { CheckGroup } from "./home-data";
 const muted = "text-[#52525b] dark:text-[#a1a1aa]";
 const line = "border-[#e4e4e7] dark:border-[#27272a]";
 
-/** Numbered lines; `tone` colours one line. */
+/**
+ * Numbered lines; `tone` colours one line. The layout and the numbers come from
+ * .code-lines in globals.css (a CSS counter), so each line is one bare <li>: a
+ * test file is hundreds of lines, and per-line classes were most of its markup.
+ */
 function Lines({ source, tone }: { source: string; tone: (text: string) => string }) {
   return (
-    <ol className="py-2 font-mono text-[12.5px] leading-[1.65] text-neutral-800">
-      {source.replace(/\n$/, "").split("\n").map((text, i) => (
-        <li key={i} className={`grid grid-cols-[4ch_minmax(0,1fr)] gap-4 px-4 sm:px-6 ${tone(text)}`}>
-          <span className={`text-right tabular-nums opacity-60 select-none ${muted}`}>{i + 1}</span>
-          <span className="break-words whitespace-pre-wrap">{text || " "}</span>
-        </li>
-      ))}
+    <ol className="code-lines py-2 font-mono text-[12.5px] leading-[1.65] text-neutral-800">
+      {source.replace(/\n$/, "").split("\n").map((text, i) => {
+        const className = tone(text);
+        return (
+          <li key={i} className={className || undefined}>
+            {text || " "}
+          </li>
+        );
+      })}
     </ol>
   );
 }

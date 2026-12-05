@@ -1,9 +1,8 @@
 "use client";
 
 import { ArrowRightIcon, CheckIcon } from "lucide-react";
-import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import Link from "next/link";
-import { type ComponentProps, type FormEvent, type ReactNode, useId, useState } from "react";
+import { type ComponentProps, type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export interface FooterLink {
@@ -97,17 +96,15 @@ function FooterNewsletter({ title, placeholder, onSubscribe }: NonNullable<MegaF
           disabled={state === "done"}
           type="submit"
         >
-          <AnimatePresence initial={false} mode="popLayout">
-            <motion.span
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.6 }}
-              initial={{ opacity: 0, scale: 0.6 }}
-              key={state === "done" ? "done" : "go"}
-              transition={{ duration: 0.18 }}
-            >
-              {state === "done" ? <CheckIcon className="size-3.5" strokeWidth={3} /> : <ArrowRightIcon className="size-3.5" />}
-            </motion.span>
-          </AnimatePresence>
+          {/* Both icons share one cell and cross-fade (CSS, no animation library). */}
+          <span className="grid *:col-start-1 *:row-start-1 *:transition-[opacity,scale] *:duration-180 motion-reduce:*:transition-none">
+            <span className={state === "done" ? "scale-60 opacity-0" : ""}>
+              <ArrowRightIcon className="size-3.5" />
+            </span>
+            <span className={state === "done" ? "" : "scale-60 opacity-0"}>
+              <CheckIcon className="size-3.5" strokeWidth={3} />
+            </span>
+          </span>
         </button>
       </div>
       <p
@@ -132,8 +129,25 @@ export function MegaFooter({
   newsletter,
   className,
 }: MegaFooterProps) {
+  const word = useRef<HTMLParagraphElement>(null);
+  const [shown, setShown] = useState(false);
+  /* The wordmark rises in the first time 40% of it is in view. */
+  useEffect(() => {
+    const el = word.current;
+    if (!el) return;
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setShown(true);
+        seen.disconnect();
+      },
+      { threshold: 0.4 },
+    );
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
+
   return (
-    <MotionConfig reducedMotion="user">
       <footer className={cn("relative mx-auto w-full max-w-[1100px] overflow-hidden", className)}>
         <div className="grid gap-12 border-t pt-12 sm:pt-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)] lg:gap-16">
           <div>
@@ -186,17 +200,16 @@ export function MegaFooter({
         </div>
 
         <div aria-hidden className="pointer-events-none mt-10 select-none overflow-hidden sm:mt-14">
-          <motion.p
-            className="bg-linear-to-b from-foreground/14 via-foreground/6 to-foreground/0 bg-clip-text text-center font-heading font-semibold text-[clamp(4rem,24vw,26rem)] text-transparent leading-[0.8] tracking-[-0.06em]"
-            initial={{ opacity: 0, y: "16%" }}
-            transition={{ duration: 0.9, ease: [0.23, 1, 0.32, 1] }}
-            viewport={{ once: true, amount: 0.4 }}
-            whileInView={{ opacity: 1, y: "0%" }}
+          <p
+            ref={word}
+            className={cn(
+              "bg-linear-to-b from-foreground/14 via-foreground/6 to-foreground/0 bg-clip-text text-center font-heading font-semibold text-[clamp(4rem,24vw,26rem)] text-transparent leading-[0.8] tracking-[-0.06em] transition-[opacity,translate] duration-900 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none",
+              !shown && "translate-y-[16%] opacity-0",
+            )}
           >
             {brand.name.toLowerCase()}
-          </motion.p>
+          </p>
         </div>
       </footer>
-    </MotionConfig>
   );
 }

@@ -4,7 +4,6 @@ import { SITE_URL } from "./lib/dualmark";
 
 /** Files in public/ that pages load. Their names stay the same across deploys. */
 const CACHED_PUBLIC = [
-  "/figures/:path*",
   "/repo-window/:path*",
   "/hero-sky.webp",
   "/hero-sky-portrait.webp",

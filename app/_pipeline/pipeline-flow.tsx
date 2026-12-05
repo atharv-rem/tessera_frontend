@@ -19,14 +19,13 @@ import { useEffect, useRef, useState } from "react";
 import { RotateCcw } from "runeicons-react/icons/RotateCcw";
 import type { RunResults, Stop } from "./run-results";
 import { EndCard, Glyph, PhaseTag, StepCard } from "./step-card";
-import TypeOnView from "./type-on-view";
 import { END_STATES, PHASES, STEPS, type Phase, type Step } from "./steps";
 
 /* Layout, in canvas pixels at zoom 1. */
 const CARD_W = 292;
 const CARD_GAP = 56;
 const GROUP_PAD_X = 22;
-const GROUP_PAD_TOP = 78;
+const GROUP_PAD_TOP = 92;
 const GROUP_GAP = 76;
 /* Space before the first group and after the end states. */
 const MARGIN_X = 64;
@@ -137,7 +136,7 @@ type FlowNode = PhaseNode | StepNode | EndNode | TitleNode;
 function PipelineTitle() {
   return (
     <h2 className="font-sans text-[76px] leading-none font-semibold tracking-[-0.04em] whitespace-nowrap text-neutral-900">
-      <TypeOnView text="Pipeline" />
+      Pipeline
     </h2>
   );
 }
@@ -145,22 +144,23 @@ function PipelineTitle() {
 function PhaseGroup({ data: { phase, index } }: NodeProps<PhaseNode>) {
   return (
     <div className="relative h-full w-full rounded-xl border border-dashed border-neutral-300 bg-white/60">
-      <div className="absolute inset-x-6 top-5 flex items-center gap-3">
-        <PhaseTag index={index} />
-        <h3 className="font-display text-[22px] leading-none tracking-[-0.01em] text-neutral-900">
-          {phase.name}
-        </h3>
-        {phase.note && (
-          <span className="truncate text-[13px] text-neutral-500">{phase.note}</span>
-        )}
-        {phase.id === "prove" && (
-          <span className="ml-auto flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[12.5px] text-neutral-700 ring-1 ring-black/10">
-            <Glyph size={13}>
-              <RotateCcw />
-            </Glyph>
-            Any check fails → the AI gets the exact error, up to 2 repairs
-          </span>
-        )}
+      {/* Badge and name on one line, the note under them both. */}
+      <div className="absolute inset-x-6 top-5 flex flex-col gap-2">
+        <div className="flex items-center gap-3">
+          <PhaseTag index={index} />
+          <h3 className="font-display text-[22px] leading-none tracking-[-0.01em] text-neutral-900">
+            {phase.name}
+          </h3>
+          {phase.id === "prove" && (
+            <span className="ml-auto flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[12.5px] text-neutral-700 ring-1 ring-black/10">
+              <Glyph size={13}>
+                <RotateCcw />
+              </Glyph>
+              Any check fails → the AI gets the exact error, up to 2 repairs
+            </span>
+          )}
+        </div>
+        {phase.note && <p className="truncate text-[13px] leading-tight text-neutral-500">{phase.note}</p>}
       </div>
     </div>
   );

@@ -59,7 +59,22 @@ function eyeCells(type: "open" | "blink" | "happy", lookX: number, lookY: number
 const cellsToRects = (cells: Cell[]) =>
   cells.map(([x, y, h]) => `<rect x="${x}" y="${y}" width="1" height="${h}" style="fill:${EYE}"/>`).join("");
 
-/** held: it stays put, so arms drawn around it stay joined; it still blinks and looks, and smiles when first seen. */
+/*
+ * The held mascot's dance, one pose per beat: how far it steps aside and
+ * bounces (CSS px), and the gap between a claw's fingers, which open as it
+ * rises. Two bounces to the left, two in the middle, two right, two middle.
+ */
+const BEAT_S = 0.3;
+const DANCE = [-8, 0, 8, 0].flatMap((x) => [
+  { x, y: 5, claw: 3 },
+  { x, y: -5, claw: 6 },
+]);
+
+/**
+ * held: arms are drawn around it, so rather than float and hop it dances in
+ * place, passing each pose to the .proof-keeper around it for the arms to
+ * follow. It blinks, looks, and smiles when clicked.
+ */
 export function Mascot({ className, held = false }: { className?: string; held?: boolean }) {
   const svg = useRef<SVGSVGElement>(null);
   const hopUntil = useRef(0);
@@ -93,6 +108,18 @@ export function Mascot({ className, held = false }: { className?: string; held?:
       parts[name].setAttribute("transform", `translate(0 ${px})`);
     };
 
+    const keeper = held ? root.closest<HTMLElement>(".proof-keeper") : null;
+    let drawnPose = "";
+    const dance = (pose: (typeof DANCE)[number] | null) => {
+      const key = pose ? `${pose.x},${pose.y}` : "";
+      if (!keeper || key === drawnPose) return;
+      drawnPose = key;
+      for (const name of ["x", "y", "claw"] as const) {
+        if (pose) keeper.style.setProperty(`--dance-${name}`, `${pose[name]}px`);
+        else keeper.style.removeProperty(`--dance-${name}`);
+      }
+    };
+
     let frame = 0;
     let lastTick = -1;
     const draw = (now: number) => {
@@ -118,6 +145,10 @@ export function Mascot({ className, held = false }: { className?: string; held?:
           ears = Math.sin(t * 2.8 - 0.7) * 0.6;
         }
       }
+      const pose = held && !still.matches ? DANCE[Math.floor(seconds / BEAT_S) % DANCE.length] : null;
+      dance(pose);
+      // The crown lags the body: it lifts off on the way up.
+      if (pose && pose.y < 0) crown = -1;
       const blinking = !still.matches && seconds % 3.4 > 3.24;
       const next = cellsToRects(eyeCells(happy ? "happy" : blinking ? "blink" : "open", look.x, look.y));
       if (next !== drawnEyes) eyes.innerHTML = drawnEyes = next;
@@ -146,28 +177,11 @@ export function Mascot({ className, held = false }: { className?: string; held?:
     view.observe(root);
     document.addEventListener("visibilitychange", run);
 
-    // Held, it can't hop to say hello: it smiles once its arms are out.
-    let greet = 0;
-    const seen = held
-      ? new IntersectionObserver(
-          ([entry]) => {
-            if (!entry.isIntersecting) return;
-            seen?.disconnect();
-            greet = window.setTimeout(() => {
-              hopUntil.current = performance.now() + 1800;
-            }, 900);
-          },
-          { threshold: 0.6 },
-        )
-      : null;
-    seen?.observe(root);
-
     window.addEventListener("pointermove", onPointer, { passive: true });
     return () => {
       view.disconnect();
       document.removeEventListener("visibilitychange", run);
-      seen?.disconnect();
-      window.clearTimeout(greet);
+      dance(null);
       cancelAnimationFrame(frame);
       window.removeEventListener("pointermove", onPointer);
     };

@@ -2,20 +2,19 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { preloadFileTree } from "@pierre/trees/ssr";
-import { BrandLogo } from "runeicons-react/brands";
 import { LayoutGrid } from "runeicons-react/icons/LayoutGrid";
 import "@/components/arc/foundation.scoped.css";
 import { SITE_URL } from "@/lib/dualmark";
 import { pageMetadata, SITE_NAME, SITE_TITLE } from "@/lib/seo";
 import { closing, proofNumbers } from "./_home/home-data";
-import { ClaimsBand, InsideOneTask, ProofNumbers, SelfRepair, ThrownAway } from "./_home/sections";
+import { InsideOneTask, ProofNumbers, ThrownAway } from "./_home/sections";
 import { ThemeToggle } from "./dashboard/_components/theme";
 import { Mascot } from "./_home/mascot";
+import { EvidenceBento } from "./_home/evidence-bento";
 import { SiteFooter } from "./_home/site-footer";
 import { RepoWindow } from "./_home/repo-window";
+import { repoFileIcons } from "./_home/file-icon";
 import { RunCommand } from "./_home/run-command";
-import { repoTreeOptions } from "./_home/repo-tree-options";
 import HowItWorks from "./_pipeline/how-it-works";
 import ScrollQuote from "./scroll-quote";
 import TypedText from "./typed-text";
@@ -99,14 +98,13 @@ export default function Home() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Tessera on GitHub (opens in a new tab)"
-              className={`${navButton} w-[2.3em]`}
+              title="GitHub"
+              className={`${navButton} w-[2.3em] [&>svg]:size-[1.1em]`}
             >
-              {/* The logo ships near-black; brightness-0 then invert makes it pure white. */}
-              <span className="nav-glass-ink flex">
-                <span className="flex size-[1.15em] brightness-0 invert [&>svg]:size-full">
-                  <BrandLogo name="github" />
-                </span>
-              </span>
+              {/* The GitHub mark. */}
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                <path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.07 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .32.21.69.82.57A12 12 0 0 0 12 .3" />
+              </svg>
             </a>
             <ThemeToggle className={`${navButton} w-[2.3em] cursor-pointer [&>svg]:size-[1.15em]`} />
           </nav>
@@ -119,7 +117,7 @@ export default function Home() {
           <RunCommand />
           <div className="hero-window">
             <Mascot className="hero-mascot" />
-            <RepoWindow preloadedData={preloadFileTree(repoTreeOptions)} className="relative z-[1] size-full" />
+            <RepoWindow icons={repoFileIcons()} className="relative z-[1] size-full" />
           </div>
         </div>
         <div aria-hidden className="hero-fade" />
@@ -128,11 +126,10 @@ export default function Home() {
       <ScrollQuote text="Hand-written benchmarks are slow to make and leak into training data. Tessera generates fresh tasks from real repos and proves every one valid." />
 
       <ProofNumbers />
+      <EvidenceBento />
 
-      <SelfRepair />
       <ThrownAway />
       <InsideOneTask />
-      <ClaimsBand />
 
       <HowItWorks />
 

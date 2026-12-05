@@ -1,14 +1,20 @@
 import { createFileTreeIconResolver, getBuiltInSpriteSheet } from "@pierre/trees";
-import { repoTreeOptions } from "./repo-tree-options";
+import { repoFiles, repoTreeOptions } from "./repo-tree-options";
 
 /*
  * The tree's own file icon, for use outside its shadow root (the editor tabs).
  * Each icon's symbol is copied out of the library's sprite sheet, so nothing
  * depends on ids shared with the tree.
+ *
+ * The icons are resolved on the server (repoFileIcons, called from the page)
+ * for the few files the window holds, and only those reach the browser: the
+ * resolver and the whole sprite sheet would be about 16 kB of gzipped JS.
  */
 
-const resolver = createFileTreeIconResolver(repoTreeOptions.icons);
-const sprite = getBuiltInSpriteSheet("complete");
+/** One icon: its viewBox, inner SVG and colour. */
+type Icon = { viewBox: string; body: string; color: string };
+/** The window's icons, each stored once, and which one each file uses. */
+export type RepoFileIcons = { icons: Record<string, Icon>; byPath: Record<string, string> };
 
 /* The library's icon colours (light, dark), for the file types in the repo. */
 const COLORS: Record<string, string> = {
@@ -22,18 +28,21 @@ const COLORS: Record<string, string> = {
 };
 const GRAY = "light-dark(#84848a, #adadb1)";
 
-export function FileIcon({ path, className }: { path: string; className?: string }) {
-  const icon = resolver.resolveIcon("file-tree-icon-file", path);
-  const symbol = sprite.match(new RegExp(`<symbol id="${icon.name}" viewBox="([^"]+)"[^>]*>([\\s\\S]*?)</symbol>`));
-  if (!symbol) return null;
-  return (
-    <svg
-      aria-hidden
-      viewBox={symbol[1]}
-      fill="currentColor"
-      className={className}
-      style={{ color: COLORS[("token" in icon && icon.token) || ""] ?? GRAY }}
-      dangerouslySetInnerHTML={{ __html: symbol[2] }}
-    />
-  );
+/** Server only: the icon of every file in the window. */
+export function repoFileIcons(): RepoFileIcons {
+  const resolver = createFileTreeIconResolver(repoTreeOptions.icons);
+  const sprite = getBuiltInSpriteSheet("complete");
+  const out: RepoFileIcons = { icons: {}, byPath: {} };
+  for (const path of Object.keys(repoFiles)) {
+    const icon = resolver.resolveIcon("file-tree-icon-file", path);
+    const color = COLORS[("token" in icon && icon.token) || ""] ?? GRAY;
+    const key = `${icon.name} ${color}`;
+    if (!(key in out.icons)) {
+      const symbol = sprite.match(new RegExp(`<symbol id="${icon.name}" viewBox="([^"]+)"[^>]*>([\\s\\S]*?)</symbol>`));
+      if (!symbol) continue;
+      out.icons[key] = { viewBox: symbol[1], body: symbol[2], color };
+    }
+    out.byPath[path] = key;
+  }
+  return out;
 }

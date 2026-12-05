@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 /**
  * Marks a block with data-wait until it scrolls into view, so its CSS can hold
- * an entrance back until then (see .proof-keeper and .claims-box in
+ * an entrance back until then (see .proof-keeper and .bento-box in
  * globals.css). Without script it simply shows.
  */
 export function ProofReveal({ children, className, as: Tag = "span" }: { children: ReactNode; className?: string; as?: "span" | "div" }) {

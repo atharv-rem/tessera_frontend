@@ -1,11 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { FileTree, useFileTree, type FileTreePreloadedData } from "@pierre/trees/react";
+import { preloadFileTree } from "@pierre/trees/ssr";
 import { PanelLeftIcon, RotateCcwIcon, SquareTerminalIcon, XIcon } from "lucide-react";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type ComponentType, type CSSProperties } from "react";
 import { useDarkMode } from "../dashboard/_components/theme";
-import { FileIcon } from "./file-icon";
+import type { RepoFileIcons } from "./file-icon";
 import { RepoTerminal } from "./repo-terminal";
 import { FIRST_FILE, HIDE_SCROLLBARS, repoFiles, repoTreeOptions } from "./repo-tree-options";
 
@@ -17,8 +17,12 @@ import { FIRST_FILE, HIDE_SCROLLBARS, repoFiles, repoTreeOptions } from "./repo-
  * shadow roots, so they are coloured through their override properties.
  */
 
-/* The --win-* colours come from .repo-window in globals.css, one set per theme. */
+/* The --win-* colours come from .repo-window in globals.css, one set per theme.
+   The first two are what FileTree sets on its host for the compact density;
+   the server-rendered copy (StaticTree) needs them too. */
 const treeStyle = {
+  "--trees-item-height": "24px",
+  "--trees-density-override": 0.8,
   height: "100%",
   colorScheme: "inherit",
   borderRadius: 12,
@@ -54,7 +58,52 @@ const File = dynamic(() => import("@pierre/diffs/react").then((m) => m.File), {
   loading: () => <p className="p-4 text-xs text-(--win-faint)">Loading…</p>,
 });
 
+/*
+ * The tree as HTML, for the first paint. Computed on the server only: in the
+ * browser the branch is dropped at build time, and the shadow root is already
+ * in the page, so its ~110 kB of markup isn't also sent in the RSC payload.
+ */
+const TREE_HTML = typeof window === "undefined" ? preloadFileTree(repoTreeOptions).shadowHtml : "";
+
+/**
+ * The server-rendered tree, shown until the live one (repo-tree.tsx) loads: the
+ * same host element FileTree renders, holding its declarative shadow root. It
+ * looks the same, and React never touches the shadow root, so it survives
+ * hydration as it is.
+ */
+function StaticTree() {
+  return (
+    <TreeHost id={repoTreeOptions.id} aria-label="Tessera repository files" style={treeStyle} suppressHydrationWarning>
+      {TREE_HTML ? <template {...{ shadowrootmode: "open" }} dangerouslySetInnerHTML={{ __html: TREE_HTML }} /> : null}
+    </TreeHost>
+  );
+}
+
+/* FileTree's custom element, typed as the block element it behaves as. */
+const TreeHost = "file-tree-container" as unknown as "div";
+
+type LiveTree = ComponentType<{ onOpen: (path: string) => void; style: CSSProperties }>;
+
+/** Tailwind's md: where the tree is on show beside the editor, not behind a toggle. */
+const WIDE = "(min-width: 48rem)";
+
 const basename = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+
+/** A file's icon in its tab, from the set the server resolved (file-icon.tsx). */
+function FileIcon({ icons, path, className }: { icons: RepoFileIcons; path: string; className?: string }) {
+  const icon = icons.icons[icons.byPath[path]];
+  if (!icon) return null;
+  return (
+    <svg
+      aria-hidden
+      viewBox={icon.viewBox}
+      fill="currentColor"
+      className={className}
+      style={{ color: icon.color }}
+      dangerouslySetInnerHTML={{ __html: icon.body }}
+    />
+  );
+}
 
 /** Tabs are capped, as an editor would scroll them; the oldest closes first. */
 const MAX_TABS = 6;
@@ -62,7 +111,7 @@ const MAX_TABS = 6;
 /** The terminal's tab: open first, beside the files, and never closed. */
 const TERMINAL = "terminal:bash";
 
-export function RepoWindow({ preloadedData, className }: { preloadedData: FileTreePreloadedData; className?: string }) {
+export function RepoWindow({ icons, className }: { icons: RepoFileIcons; className?: string }) {
   const [tabs, setTabs] = useState<string[]>([FIRST_FILE]);
   const [active, setActive] = useState<string | null>(TERMINAL);
   const [replays, setReplays] = useState(0); // bumped by the terminal's replay button
@@ -77,13 +126,26 @@ export function RepoWindow({ preloadedData, className }: { preloadedData: FileTr
     setTreeOpen(false);
   };
 
-  const { model } = useFileTree({
-    ...repoTreeOptions,
-    onSelectionChange: (paths) => {
-      const last = paths.at(-1);
-      if (last) open(last);
-    },
-  });
+  /*
+   * The live tree and its library load after the page: when the browser is
+   * idle on a wide screen, or as soon as the tree is pointed at, focused or
+   * (on a phone, where it hides behind a toggle) opened. A phone that never
+   * opens it never downloads it.
+   */
+  const [Tree, setTree] = useState<LiveTree | null>(null);
+  const loadTree = useCallback(() => {
+    void import("./repo-tree").then((m) => setTree(() => m.default));
+  }, []);
+  useEffect(() => {
+    if (!window.matchMedia(WIDE).matches) return;
+    // Safari has no requestIdleCallback; there a short timeout stands in.
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(loadTree, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(loadTree, 1500);
+    return () => window.clearTimeout(id);
+  }, [loadTree]);
 
   const close = (path: string) => {
     const i = tabs.indexOf(path);
@@ -116,14 +178,11 @@ export function RepoWindow({ preloadedData, className }: { preloadedData: FileTr
           tab strip's toggle opens. */}
       <aside
         id="repo-window-tree"
+        onPointerEnter={Tree ? undefined : loadTree}
+        onFocus={Tree ? undefined : loadTree}
         className={`${treeOpen ? "absolute inset-1.5 z-20 bg-(--win-chrome) shadow-xl max-md:pb-(--win-foot) backdrop-blur-md" : "hidden"} rounded-xl md:static md:block md:w-[280px] md:shrink-0 md:bg-(--win-tree) md:shadow-none md:backdrop-blur-none`}
       >
-        <FileTree
-          aria-label="Tessera repository files"
-          model={model}
-          preloadedData={preloadedData}
-          style={treeStyle}
-        />
+        {Tree ? <Tree onOpen={open} style={treeStyle} /> : <StaticTree />}
       </aside>
 
       {/* --win-foot is the part of the window the next section covers (see
@@ -135,7 +194,11 @@ export function RepoWindow({ preloadedData, className }: { preloadedData: FileTr
         <div role="group" aria-label="Open files" className="flex h-10 shrink-0 items-center gap-1 overflow-x-auto px-2 pt-1">
           <button
             type="button"
-            onClick={() => setTreeOpen((o) => !o)}
+            onPointerDown={Tree ? undefined : loadTree}
+            onClick={() => {
+              setTreeOpen((o) => !o);
+              if (!Tree) loadTree();
+            }}
             aria-label={treeOpen ? "Hide files" : "Show files"}
             aria-expanded={treeOpen}
             aria-controls="repo-window-tree"
@@ -167,7 +230,7 @@ export function RepoWindow({ preloadedData, className }: { preloadedData: FileTr
                   onClick={() => setActive(path)}
                   className="flex h-full min-w-0 cursor-pointer items-center gap-1.5 pr-7 pl-2.5"
                 >
-                  <FileIcon path={path} className="size-3.5 shrink-0" />
+                  <FileIcon icons={icons} path={path} className="size-3.5 shrink-0" />
                   <span className="truncate">{basename(path)}</span>
                 </button>
                 <button
