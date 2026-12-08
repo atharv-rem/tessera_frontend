@@ -10,6 +10,7 @@ import {
   ListIcon,
   ScanSearchIcon,
   ShieldCheckIcon,
+  SquareTerminalIcon,
   TerminalIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -26,7 +27,8 @@ export type NavKey =
   | "mutations"
   | "log"
   | "cost"
-  | "reproduce";
+  | "reproduce"
+  | "terminal";
 
 export type NavItem = {
   key: NavKey;
@@ -39,8 +41,11 @@ export type NavGroup = { label: string; items: NavItem[] };
 
 export const NAV: NavGroup[] = [
   {
-    label: "Overview",
-    items: [{ key: "overview", label: "Overview", href: "/dashboard", icon: GaugeIcon }],
+    label: "Start here",
+    items: [
+      { key: "overview", label: "Overview", href: "/dashboard", icon: GaugeIcon },
+      { key: "terminal", label: "Terminal", href: "/dashboard/terminal", icon: SquareTerminalIcon },
+    ],
   },
   {
     label: "Results",

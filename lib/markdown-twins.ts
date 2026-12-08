@@ -19,6 +19,7 @@ import {
   ledger,
   modelRoles,
   oneCommand,
+  replayRun,
   runMeta,
   shortId,
   summary,
@@ -430,6 +431,22 @@ function reproduce(): string {
   );
 }
 
+function terminalPage(): string {
+  const run = replayRun();
+  return doc(
+    "# Tessera dashboard: Terminal",
+    "The one-command check from the Tessera README, with the output it printed in a recorded run, step by step. On the HTML page the output is replayed: nothing runs in the browser.",
+    `Recorded run: \`${run.file}\`${run.commit ? `, commit \`${run.commit}\`` : ""}${run.timeLogged ? `, ${run.at}` : ""}${run.totalS ? `, ${seconds(run.totalS)}` : ""}${run.exitCode != null ? `, EXIT=${run.exitCode}` : ""}.`,
+    "## The command\n\n```bash\n" + oneCommand() + "\n```",
+    ...run.steps.map((s, i) =>
+      [
+        `## ${i + 1}. ${s.title}${s.durationS != null ? ` (${seconds(s.durationS)})` : ""}`,
+        s.output.length ? "```text\n" + s.output.join("\n") + "\n```" : "No output.",
+      ].join("\n\n")
+    )
+  );
+}
+
 function task(short: string): string {
   const t = taskDetail(short);
   if (!t) return doc(`# Task not found: ${short}`);
@@ -488,6 +505,7 @@ const RENDER: Record<(typeof STATIC_TWINS)[number]["path"], () => string> = {
   "/dashboard/log": logPage,
   "/dashboard/cost": cost,
   "/dashboard/reproduce": reproduce,
+  "/dashboard/terminal": terminalPage,
 };
 
 export const staticPages = STATIC_TWINS.map((p) => ({ pattern: p.path, render: RENDER[p.path] }));

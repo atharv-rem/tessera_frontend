@@ -4,6 +4,7 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { TERMINAL_RUN, type ReplayRun } from "./check-steps";
 
 const ROOT = join(process.cwd(), "data", "tessera");
 const RUN = "evidence/runs/batch3";
@@ -541,6 +542,46 @@ export const verifyRuns = once((): VerifyRun[] => {
       };
     })
     .sort((a, b) => a.at.localeCompare(b.at));
+});
+
+/** The terminal page's clean-container log (TERMINAL_RUN), split at its "=== [Ns] title" lines. */
+export const replayRun = once((): ReplayRun => {
+  const file = TERMINAL_RUN;
+  const trim = (lines: string[]) => {
+    let a = 0;
+    let b = lines.length;
+    while (a < b && !lines[a].trim()) a++;
+    while (b > a && !lines[b - 1].trim()) b--;
+    return lines.slice(a, b);
+  };
+  const preamble: string[] = [];
+  const raw: { title: string; startS: number; output: string[] }[] = [];
+  for (const line of text(`evidence/clean_container/${file}`).split("\n")) {
+    const head = /^=== \[(\d+)s\] (.+)$/.exec(line);
+    if (head) raw.push({ title: head[2].trim(), startS: Number(head[1]), output: [] });
+    else if (!/^EXIT=\d+$/.test(line)) (raw.at(-1)?.output ?? preamble).push(line);
+  }
+  const end = raw.find((s) => s.title === "done");
+  const steps = raw.filter((s) => s.title !== "done");
+  const m = verifyRuns().find((r) => r.file === file);
+  return {
+    file,
+    at: m?.at ?? "",
+    timeLogged: m?.timeLogged ?? false,
+    commit: m?.commit ?? null,
+    preamble: trim(preamble),
+    steps: steps.map((s, i) => {
+      const next = steps[i + 1]?.startS ?? end?.startS;
+      return {
+        title: s.title,
+        startS: s.startS,
+        durationS: next == null ? null : next - s.startS,
+        output: trim(s.output),
+      };
+    }),
+    totalS: end?.startS ?? null,
+    exitCode: m?.exitCode ?? null,
+  };
 });
 
 /* ------------------------------------------------------ evidence tree */

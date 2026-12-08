@@ -93,9 +93,9 @@
 /* Reproduce: the same 16px inside every card as Overview, with tighter timeline rows. */
 .reproduce .card { padding: 16px; }
 /* The timeline's own right padding and trailing margin would add to the card's, leaving 16px on some sides only. */
-.reproduce .card[aria-label="Verification history"] { padding-bottom: 10px; }
-.reproduce .card[aria-label="Verification history"] [role="heading"] { padding-right: 0; }
-.reproduce .card[aria-label="Verification history"] section:last-child > ol { margin-bottom: 0; }
+.reproduce .card[aria-label="Past checks"] { padding-bottom: 10px; }
+.reproduce .card[aria-label="Past checks"] [role="heading"] { padding-right: 0; }
+.reproduce .card[aria-label="Past checks"] section:last-child > ol { margin-bottom: 0; }
 /* A timeline row is li > content > trigger; its marker moves up with the smaller padding. */
 .reproduce ol > li { --marker-top: 2px; }
 .reproduce ol > li > div > div:first-child { padding-block: 6px; padding-right: 0; }

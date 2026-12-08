@@ -5,15 +5,7 @@ import { useState } from "react";
 import { CopyGlyph } from "@/components/arc/copy-button/copy-glyph";
 import { useCopyFeedback } from "@/components/arc/lib/use-copy-feedback";
 
-/* "Try it in one command", word for word from the Tessera README
-   (https://github.com/AthulRm18/Tessera#try-it). Keep the two in step. */
-const CHECK =
-  'cd ~ && git clone https://github.com/AthulRm18/Tessera.git tessera-check && cd tessera-check && docker run --rm -it -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:$PWD" -v /tmp:/tmp -w "$PWD" python:3.12-slim bash scripts/clean_container_check.sh';
-
-const SHELLS = [
-  { id: "linux", label: "Linux / WSL2", prompt: "$", command: CHECK },
-  { id: "windows", label: "PowerShell", prompt: ">", command: `wsl -e bash -lc '${CHECK}'` },
-] as const;
+import { SHELLS } from "./check-command";
 
 /** The one command that runs the whole check, above the repo window: pick a shell, then copy. */
 export function RunCommand() {

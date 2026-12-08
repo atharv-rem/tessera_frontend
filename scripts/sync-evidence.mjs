@@ -29,6 +29,9 @@ rmSync(out, { recursive: true, force: true });
 // The run, and the files that describe it. run.log is the pipeline's console
 // output; the Run log page, the timeline and the repair histories quote it.
 for (const f of ["run_summary.json", "ledger.json", "coverage_grid.json", "run.log"]) copy(`${RUN}/${f}`);
+// The earlier runs' summaries: `tessera report`, which the Terminal page's menu shows, lists every one.
+copy("evidence/runs/batch2/run_summary.json", { optional: true });
+copy("evidence/runs/batch1/run/run_summary.json", { optional: true });
 for (const f of ["README.md", "MANUAL_STEPS.md", "config.yaml", "pyproject.toml", "docs/MODELS.md", "docs/LIMITATIONS.md", "docs/TECHNICAL_EXPLANATION.md"]) copy(f);
 copy("evidence/distinctness_matrix.json");
 for (const f of list("evidence/clean_container")) copy(`evidence/clean_container/${f}`);

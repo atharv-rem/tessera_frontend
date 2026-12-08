@@ -12,6 +12,10 @@ export interface TimelineEvent {
   id: string;
   /** When it happened, as an ISO string or epoch milliseconds. */
   at: string | number;
+  /** Only the day is known: the row shows no clock time (local change). */
+  dateOnly?: boolean;
+  /** With dateOnly, shown in place of the clock time, such as "time not logged" (local change). */
+  timeText?: string;
   /** Who did it, shown first in the foreground color. */
   actor?: string;
   /** What happened, completing the actor: "merged Checkout redesign into main". */
@@ -51,6 +55,8 @@ export interface TimelineProps {
   defaultExpanded?: string[];
   /** Heading level for the day labels. */
   headingLevel?: 2 | 3 | 4 | 5 | 6;
+  /** What each row is, for the day counts: "1 update", "4 updates" by default (local change). */
+  countNoun?: { one: string; other: string };
   className?: string;
 }
 
@@ -156,7 +162,7 @@ function TimelineRow({ row, last, expanded, onToggle, timeLabel, timeFull }: { r
           <span className={styles.title}>{row.actor && <span className={styles.actor}>{row.actor}</span>}{row.actor ? " " : ""}{row.title}</span>
           {row.meta && <span className={styles.meta}>{row.meta}</span>}
         </span>
-        <time className={styles.time} dateTime={new Date(row.time).toISOString()} title={timeFull}><RiseText text={timeLabel} reduced={reduced} /><span className={styles.srOnly}>{timeFull}</span></time>
+        <time className={styles.time} dateTime={row.dateOnly ? row.day : new Date(row.time).toISOString()} title={timeFull}><RiseText text={timeLabel} reduced={reduced} /><span className={styles.srOnly}>{timeFull}</span></time>
         {row.detail && <motion.span className={styles.chevron} aria-hidden="true" initial={false} animate={{ rotate: expanded ? 180 : 0 }} transition={reduced ? { duration: 0 } : motionTokens.spring.snappy}><ChevronDown size={16} strokeWidth={1.75} /></motion.span>}
       </Trigger>
       <AnimatePresence initial={false}>
@@ -171,7 +177,7 @@ function TimelineRow({ row, last, expanded, onToggle, timeLabel, timeFull }: { r
   </motion.li>;
 }
 
-export function Timeline({ events, now, label, timeZone = "UTC", locale = "en-US", maxHeight, scrollToNew = true, defaultExpanded = [], headingLevel = 3, className }: TimelineProps) {
+export function Timeline({ events, now, label, timeZone = "UTC", locale = "en-US", maxHeight, scrollToNew = true, defaultExpanded = [], headingLevel = 3, countNoun = { one: "update", other: "updates" }, className }: TimelineProps) {
   const reduced = useReducedMotionSafe();
   const id = useId();
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -220,6 +226,7 @@ export function Timeline({ events, now, label, timeZone = "UTC", locale = "en-US
   const formats = useMemo(() => ({
     clock: new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone }),
     full: new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone }),
+    day: new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric", timeZone }),
   }), [locale, timeZone]);
 
   // Rows that come into view together are spaced a beat apart, so the line reads as drawing down the feed.
@@ -254,16 +261,17 @@ export function Timeline({ events, now, label, timeZone = "UTC", locale = "en-US
           {groups.map(group => <DaySection key={group.day} id={`${id}-${group.day}`} fresh={!initialDays.has(group.day)} reduced={reduced}>
             <div className={styles.day} role="heading" aria-level={headingLevel} id={`${id}-${group.day}`}>
               <span>{group.label}</span>
-              <span className={styles.count} aria-hidden="true"><RollingCount value={group.rows.length} reduced={reduced} /> {group.rows.length === 1 ? "update" : "updates"}</span>
-              <span className={styles.srOnly}>{`, ${group.rows.length} ${group.rows.length === 1 ? "update" : "updates"}`}</span>
+              <span className={styles.count} aria-hidden="true"><RollingCount value={group.rows.length} reduced={reduced} /> {group.rows.length === 1 ? countNoun.one : countNoun.other}</span>
+              <span className={styles.srOnly}>{`, ${group.rows.length} ${group.rows.length === 1 ? countNoun.one : countNoun.other}`}</span>
             </div>
             <ol className={styles.list}>
               <AnimatePresence>
                 {group.rows.map((row, index) => {
                   const today = group.label === "Today" && now - row.time < 12 * HOUR;
-                  const time = today ? relative(row.time, now) : { short: formats.clock.format(new Date(row.time)), long: "" };
+                  const time = row.dateOnly ? { short: row.timeText ?? "", long: "" } : today ? relative(row.time, now) : { short: formats.clock.format(new Date(row.time)), long: "" };
+                  const full = row.dateOnly ? formats.day.format(new Date(row.time)) : today ? `${time.long}, ${formats.full.format(new Date(row.time))}` : formats.full.format(new Date(row.time));
                   return <TimelineRow key={row.id} row={row} last={index === group.rows.length - 1} expanded={expanded.has(row.id)} onToggle={() => toggle(row.id)}
-                    timeLabel={time.short} timeFull={today ? `${time.long}, ${formats.full.format(new Date(row.time))}` : formats.full.format(new Date(row.time))} />;
+                    timeLabel={time.short} timeFull={full} />;
                 })}
               </AnimatePresence>
             </ol>

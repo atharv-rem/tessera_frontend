@@ -58,15 +58,18 @@ export default function Reproduce() {
       <Section title="Past checks">
         <Timeline
           label="Checks run from a fresh container"
+          countNoun={{ one: "check", other: "checks" }}
           now={now}
           events={runs.map((r) => ({
             id: r.file,
             at: r.at,
+            // Logs without a time of day: show the date alone, not a made-up midnight.
+            dateOnly: !r.timeLogged,
+            timeText: "time not logged",
             title: `${r.exitCode === 0 || r.exitCode === null ? "Verified" : "Failed"} ${r.commit ? `commit ${r.commit}` : "a checkout"}: ${r.testsPassed ?? "?"} pipeline tests passed`,
             meta: [
               `Do-nothing check ${r.nopPassed} / 5, right-answer check ${r.oraclePassed} / 5`,
               r.durationS ? formatSeconds(r.durationS) : null,
-              r.timeLogged ? null : "time not logged",
               r.file,
             ]
               .filter(Boolean)

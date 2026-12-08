@@ -22,6 +22,7 @@ export const STATIC_TWINS = [
   { path: "/dashboard/log", title: "Run log", description: "The pipeline's console output for the run, with repairs and checks" },
   { path: "/dashboard/cost", title: "Cost & models", description: "Calls, tokens and cost per model" },
   { path: "/dashboard/reproduce", title: "Reproduce", description: "How to check every accepted task yourself" },
+  { path: "/dashboard/terminal", title: "Terminal", description: "The clean-container check, one command at a time, with the output each printed in a recorded run" },
 ] as const;
 
 /** "/" -> "/index.md", "/dashboard" -> "/dashboard.md" */
